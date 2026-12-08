@@ -223,6 +223,7 @@ export const ENABLED_DOMAINS: String[] = [
   "ONDC:TRV11:2.0.0",
   "ONDC:TRV11:2.0.1",
   "ONDC:TRV11:2.1.0",
+  "ONDC:TRV12:2.0.0",
   "ONDC:TRV13:2.0.1",
   "ONDC:TRV14:2.0.0",
   "ONDC:FIS14:2.1.0",
@@ -253,6 +254,7 @@ export const ENABLED_USECASES: Record<string, string[]> = {
   "ONDC:TRV11:2.0.0": ["metro", "bus"],  // Metro and Bus enabled for 2.0.0
   "ONDC:TRV11:2.0.1": ["metro"],  // Only Metro enabled for 2.0.1, Bus will use Pramaan
   "ONDC:TRV11:2.1.0": ["metro", "bus"],  // Metro and Bus enabled for 2.1.0
+  "ONDC:TRV12:2.0.0": ["airline", "intercity"],  // Airline and Intercity enabled for 2.0.0
 };
 
 export const DOMAINS = {
