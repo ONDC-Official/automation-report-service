@@ -2,9 +2,11 @@ import { TestResult, Payload } from "../../../types/payload";
 import { DomainValidators } from "../../shared/domainValidator";
 import { saveFromElement } from "../../../utils/specLoader";
 import { getActionData } from "../../../services/actionDataService";
-import { validateQuoteBreakup } from "./commonChecks";
+import { saveByActionId } from "./saveByActionId";
+import { validateQuoteBreakup, validateQuoteAmountSigns } from "./commonChecks";
 import {
   validateMandatoryOutOfStockError,
+  validateOutOfStockQuantityReduced,
   validateErrorResponse,
   hasErrorResponse,
   validateSelectProvider,
@@ -14,6 +16,10 @@ import {
   validateOnSelectFulfillmentDetails,
   validateOnSelectQuoteTtl,
   validateCustomerIdentification,
+  FLOW_OUT_OF_STOCK,
+  ACTION_ID_OOS_FIRST_SELECT,
+  ACTION_ID_OOS_REJECTION,
+  ACTION_ID_OOS_RETRY_ON_SELECT,
 } from "./selectChecks";
 import { isOffersFlow, validateOnSelectOffers } from "./offerChecks";
 
@@ -24,10 +30,8 @@ import { isOffersFlow, validateOnSelectOffers } from "./offerChecks";
 //   on_select_out_of_stock = the rejection; the out-of-stock error is MANDATORY
 //   on_select              = the retry after the buyer adjusts quantity; expected to succeed
 // Every other flow has a single on_select where an error is an optional
-// terminal state, so the strict rule stays scoped to this flow.
-const FLOW_OUT_OF_STOCK = "Out_of_Stock(Error_code)";
-const ACTION_ID_OOS_REJECTION = "on_select_out_of_stock";
-const ACTION_ID_OOS_RETRY = "on_select";
+// terminal state, so the strict rule stays scoped to this flow. The ids live in
+// selectChecks (FLOW_OUT_OF_STOCK), shared with select.ts.
 
 export default async function on_select(
   element: Payload,
@@ -48,11 +52,21 @@ export default async function on_select(
     if (flowId === FLOW_OUT_OF_STOCK) {
       if (actionId === ACTION_ID_OOS_REJECTION) {
         validateMandatoryOutOfStockError(requestError, result);
+        // select0 as saved under its own action_id: plain `select` may hold the retry
+        // select of a previous report on this transaction (see FLOW_OUT_OF_STOCK).
+        const txnId = element?.jsonRequest?.context?.transaction_id as string | undefined;
+        const select0Data = txnId ? await getActionData(sessionID, flowId, txnId, ACTION_ID_OOS_FIRST_SELECT) : null;
+        validateOutOfStockQuantityReduced(element?.jsonRequest?.message?.order, requestError, select0Data, result);
+        // The rejection still quotes (the OOS item at 0.00), so the S8 sign rule applies to it too.
+        const rejectionQuote = element?.jsonRequest?.message?.order?.quote;
+        if (rejectionQuote) validateQuoteAmountSigns(rejectionQuote, result, "on_select");
+        // The retry select reads the rejection under its own action_id.
+        await saveByActionId(element?.jsonRequest, sessionID, flowId, ACTION_ID_OOS_REJECTION);
         return await finish(element, sessionID, flowId, result);
       }
-      if (actionId !== ACTION_ID_OOS_RETRY) {
+      if (actionId !== ACTION_ID_OOS_RETRY_ON_SELECT) {
         result.failed.push(
-          `on_select: unexpected action_id '${actionId}' for flow '${flowId}' — expected '${ACTION_ID_OOS_REJECTION}' (rejection) or '${ACTION_ID_OOS_RETRY}' (retry)`
+          `on_select: this call does not match a step of ${flowId} — the flow expects an out-of-stock on_select (with error code 40002) and then an on_select for the retried select; check the order of calls`
         );
         return await finish(element, sessionID, flowId, result);
       }
