@@ -474,6 +474,16 @@ export function validateGcOfferIdConsistency(
     const curIds = new Set(curOffers.map((o: any) => o?.id).filter(Boolean));
     const priorIds = new Set(priorOffers.map((o: any) => o?.id).filter(Boolean));
     if (priorIds.size === 0) return;
+    // Buyer-originated requests only reference the offers the buyer chose from
+    // what the seller advertised, so they must be a SUBSET of the prior response.
+    // Seller responses must carry forward every offer the buyer requested.
+    const isRequest = ["select", "init", "confirm", "update", "cancel"].includes(currentAction || "");
+    if (isRequest) {
+        const unknown = [...curIds].filter((id) => !priorIds.has(id));
+        if (unknown.length === 0) r.passed.push(`offer IDs consistent: ${currentAction} offers exist in ${priorAction}`);
+        else r.failed.push(`offer IDs in ${currentAction} not found in ${priorAction}: ${unknown.join(", ")}`);
+        return;
+    }
     const missing = [...priorIds].filter((id) => !curIds.has(id));
     if (missing.length === 0) r.passed.push(`offer IDs consistent: ${currentAction} matches ${priorAction}`);
     else r.failed.push(`offer IDs missing in ${currentAction} vs ${priorAction}: ${missing.join(", ")}`);
@@ -607,20 +617,24 @@ export function validateGcOrderIdConsistency(
 
 /** GC-ORD-004,005,009,011: Order status value checks */
 export function validateGcOrderStatusValue(
-    msg: any, r: TestResult, flowId?: string, expected?: string, actionLabel?: string
+    msg: any, r: TestResult, flowId?: string, expected?: string | string[], actionLabel?: string
 ): void {
     if (!isGiftCardFlow(flowId)) return;
     const status = msg?.order?.status;
-    if (status && expected) {
-        if (status === expected) r.passed.push(`order.status=${status} as expected in ${actionLabel}`);
-        else r.failed.push(`order.status should be ${expected} in ${actionLabel}, got: ${status}`);
+    const allowed = Array.isArray(expected) ? expected : expected ? [expected] : [];
+    if (status && allowed.length) {
+        if (allowed.includes(status)) r.passed.push(`order.status=${status} as expected in ${actionLabel}`);
+        else r.failed.push(`order.status should be ${allowed.join(" or ")} in ${actionLabel}, got: ${status}`);
     }
 }
 
 /** GC-ORD-007,008: Order status transition */
 const VALID_ORDER_TRANSITIONS: Record<string, string[]> = {
     "CREATED": ["ACCEPTED"],
-    "ACCEPTED": ["IN_PROGRESS", "COMPLETED"],
+    // ON_HOLD: seller parks the order while receiver info is pending (Update_Receiver_Info flow);
+    // it resumes to IN_PROGRESS (after on_update) or can still complete/cancel.
+    "ACCEPTED": ["IN_PROGRESS", "COMPLETED", "ON_HOLD"],
+    "ON_HOLD": ["IN_PROGRESS", "COMPLETED"],
     "IN_PROGRESS": ["COMPLETED"],
     "COMPLETED": [],
     "CANCELLED": [],

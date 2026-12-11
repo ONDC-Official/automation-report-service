@@ -39,8 +39,14 @@ export default async function on_update(
       // GC-ORD-012: timestamps
       validateGcTimestamps(message, onConfirmData, result, flowId, "on_update", "on_confirm");
     }
-    // GC-ORD-011: order status = IN_PROGRESS
-    validateGcOrderStatusValue(message, result, flowId, "IN_PROGRESS", "on_update");
+    // GC-ORD-011: order status in on_update, per the flow payloads:
+    //  - Buyer_App_Fulfilling_Code_On_Update: the code update fulfils the order -> COMPLETED
+    //  - Update_Receiver_Info: order resumes from ON_HOLD -> IN_PROGRESS (COMPLETED tolerated)
+    const expectedStatus =
+      flowId === "Buyer_App_Fulfilling_Code_On_Update" ? ["COMPLETED"]
+      : flowId === "Update_Receiver_Info" ? ["IN_PROGRESS", "COMPLETED"]
+      : ["IN_PROGRESS", "COMPLETED"];
+    validateGcOrderStatusValue(message, result, flowId, expectedStatus, "on_update");
   } catch (_) { }
 
   await saveFromElement(element, sessionID, flowId, "jsonRequest");
