@@ -28,14 +28,18 @@ function ok(result: TestResult, cond: boolean, pass: string, fail: string) {
   (cond ? result.passed : result.failed).push(cond ? pass : fail);
 }
 
-/** collector_app_id is the BAP and receiver_app_id is the BPP of the transaction. */
+/**
+ * collector_app_id and receiver_app_id must be the two parties of the transaction (context.bap_id and
+ * context.bpp_id). Either party can be the collector: the buyer (BAP) or the seller (BPP).
+ */
 function checkAppIds(ctx: any, orders: any[], result: TestResult) {
+  const parties = [ctx?.bap_id, ctx?.bpp_id];
   for (const [i, o] of orders.entries()) {
     if (o?.collector_app_id !== undefined) {
-      ok(result, o.collector_app_id === ctx?.bap_id, `orders[${i}].collector_app_id matches context.bap_id`, "collector_app_id must be the same as context.bap_id");
+      ok(result, parties.includes(o.collector_app_id), `orders[${i}].collector_app_id is context.bap_id or context.bpp_id`, "collector_app_id must be the same as context.bap_id or context.bpp_id");
     }
     if (o?.receiver_app_id !== undefined) {
-      ok(result, o.receiver_app_id === ctx?.bpp_id, `orders[${i}].receiver_app_id matches context.bpp_id`, "receiver_app_id must be the same as context.bpp_id");
+      ok(result, parties.includes(o.receiver_app_id), `orders[${i}].receiver_app_id is context.bap_id or context.bpp_id`, "receiver_app_id must be the same as context.bap_id or context.bpp_id");
     }
   }
 }
@@ -71,6 +75,9 @@ export function validateReceiverRecon(ctx: any, message: any, prevOnRecon: any, 
   if (status === "04") {
     ok(result, order?.id === reported?.id, "Order ID matches the order reported in on_receiver_recon", "Order ID does not match the order reported in on_receiver_recon");
     ok(result, order?.transaction_id === reported?.transaction_id, "Order transaction_id matches the order reported in on_receiver_recon", "Order transaction_id does not match the order reported in on_receiver_recon");
+    // The receiver (sender of on_receiver_recon) and the collector (sender of this receiver_recon) are the same two parties
+    ok(result, order?.collector_app_id === reported?.collector_app_id, "collector_app_id matches the order reported in on_receiver_recon", "collector_app_id does not match the order reported in on_receiver_recon");
+    ok(result, order?.receiver_app_id === reported?.receiver_app_id, "receiver_app_id matches the order reported in on_receiver_recon", "receiver_app_id does not match the order reported in on_receiver_recon");
     const expected = Number(reported?.counterparty_diff_amount?.value);
     if (!Number.isNaN(expected)) {
       ok(result, sum(details(order)) === expected, "Settled amount matches counterparty_diff_amount reported in on_receiver_recon", "Settled amount does not match counterparty_diff_amount reported in on_receiver_recon");
