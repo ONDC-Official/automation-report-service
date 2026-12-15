@@ -9,6 +9,7 @@
  * that is not enabled, or an npType that is neither BAP nor BPP gives a report in which every
  * flow FAILs and the cause is named.
  */
+import { RedisService } from "ondc-automation-cache-lib";
 import logger from "@ondc/automation-logger";
 import { fdRoleOfNp, fdWorkbenchRole, FdParticipantRole } from "./constants";
 import { buildCoverage, FdCoverageEntry, requirementsInScope } from "./coverage";
@@ -65,8 +66,15 @@ export interface FdReportDeps {
   loadSources?: (domain: string, version: string) => Promise<{ spec: unknown; routes: unknown }>;
   keyLookup?: (subscriberId: string, uniqueKeyId: string) => Promise<string>;
   identity?: FdIdentity;
+  /** The session's engine fixtures by key. Default: Redis (`fdFixturesKey`, written by ui-backend). */
+  loadFixtures?: (key: string) => Promise<unknown>;
   /** Test hook: the certification plan the engine would give. Default: the engine's. */
   planFor?: (role: FdParticipantRole, declaration: FdCapabilityDeclaration, opts: { availableFlows?: readonly string[] }) => FdCertificationPlan;
+}
+
+async function defaultFixtures(key: string): Promise<unknown> {
+  const raw = await RedisService.getKey(key);
+  return raw ? JSON.parse(raw) : undefined;
 }
 
 async function defaultSources(domain: string, version: string): Promise<{ spec: unknown; routes: unknown }> {
@@ -120,6 +128,17 @@ export async function generateFdReport(input: FdReportInput, deps: FdReportDeps 
 
   const keyLookup = deps.keyLookup ?? fdRegistryKeyLookup();
   const identity = deps.identity ?? fdIdentityFromEnv();
+  // A generated session's engine ran on fixtures built from its declaration; the judge must too.
+  let fixtures: unknown;
+  const fixturesKey = sessionDetails?.fdFixturesKey;
+  if (typeof fixturesKey === "string" && fixturesKey) {
+    try {
+      fixtures = await (deps.loadFixtures ?? defaultFixtures)(fixturesKey);
+    } catch (e) {
+      return fail(`the session's fixtures (${fixturesKey}) could not be read: ${(e as Error).message}`);
+    }
+    if (fixtures === undefined) return fail(`the session's fixtures (${fixturesKey}) are gone from the cache`);
+  }
   for (const flowId of input.requestedFlows) {
     const state = input.currentStates?.[flowId];
     const steps = stepsOf(state, kit);
@@ -129,6 +148,7 @@ export async function generateFdReport(input: FdReportInput, deps: FdReportDeps 
     if (steps) opts.steps = steps;
     if (identity) opts.identity = identity;
     if (keyLookup) opts.keyLookup = keyLookup;
+    if (fixtures !== undefined) opts.fixtures = fixtures;
     const verdict = await judgeFdFlow(input.flows[flowId] ?? [], opts);
     if (!steps) {
       // Without the flow's state the steps cannot be checked for evidence: fail closed.

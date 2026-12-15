@@ -223,6 +223,8 @@ interface EngineConfig {
   role: FdEngineRole;
   clock: () => Date;
   keyLookup?: (subscriberId: string, uniqueKeyId: string) => Promise<string>;
+  /** The session's fixtures (its declared schemes, priced); the engine's defaults when absent. */
+  fixtures?: unknown;
 }
 
 interface FdContractModule {
@@ -325,6 +327,7 @@ export interface FdJudgeKit {
     identity: FdIdentity;
     clock: () => Date;
     keyLookup?: (subscriberId: string, uniqueKeyId: string) => Promise<string>;
+    fixtures?: unknown;
   }): FdEngine;
   isAcknowledgement(body: unknown): boolean;
   /**
@@ -366,9 +369,10 @@ export function prepareFdJudgeKit(sources: { spec: unknown; routes: unknown }): 
     version: routes.table.version,
     tableHash: routes.table.tableHash,
     contractVersion,
-    createEngine({ role, identity, clock, keyLookup }) {
+    createEngine({ role, identity, clock, keyLookup, fixtures }) {
       const cfg: EngineConfig = { spec, routes, identity: judgeIdentity(role, identity), role, clock };
       if (keyLookup) cfg.keyLookup = keyLookup;
+      if (fixtures !== undefined) cfg.fixtures = fixtures;
       return mod.createEngine(cfg);
     },
     isAcknowledgement: (body) => mod.isAcknowledgement(body),

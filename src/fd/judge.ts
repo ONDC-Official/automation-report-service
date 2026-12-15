@@ -85,6 +85,8 @@ export interface FdJudgeOptions {
   /** The workbench's identity when the run holds no message the workbench sent. */
   identity?: FdIdentity;
   keyLookup?: (subscriberId: string, uniqueKeyId: string) => Promise<string>;
+  /** The session's engine fixtures (built from its declaration), as the live engine had them. */
+  fixtures?: unknown;
 }
 
 export interface FdFlowVerdict {
@@ -161,6 +163,7 @@ export async function judgeFdFlow(payloads: FdRecordedPayload[], opts: FdJudgeOp
     const identity = workbenchIdentity(records, kit, workbenchRole, (r, rt) => senderOf(r, rt), opts.identity);
     const cfg: Parameters<FdJudgeKit["createEngine"]>[0] = { role: workbenchRole, identity, clock: () => new Date(now) };
     if (opts.keyLookup) cfg.keyLookup = opts.keyLookup;
+    if (opts.fixtures !== undefined) cfg.fixtures = opts.fixtures;
     engine = kit.createEngine(cfg);
     state = engine.initialState(opts.transactionId ?? null);
   } catch (e) {
