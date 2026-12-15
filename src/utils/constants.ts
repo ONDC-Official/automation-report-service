@@ -158,8 +158,11 @@ export const SACHET_INSURANCE_FLOWS_OBJ = {
 export const MOTOR_INSURANCE_FLOWS = [
   "Motor_Insurance_Application",
   "Motor_Insurance_Application(PRE-ORDER)",
+  "Motor_Insurance_Application(With_IGM)",
   "Claim_Motor_Insurance",
-  "Cancel_Motor_Insurance"
+  "Cancel_Motor_Insurance",
+  "Payment_Failure_Motor_Insurance",
+  "Payment_Failure_Motor_Insurance(PRE-ORDER)"
 ]
 
 export const MOTOR_INSURANCE_SELECT_ACTIONS = [
