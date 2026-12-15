@@ -6,6 +6,7 @@ WORKDIR /app
 
 # Copy package.json and package-lock.json first (for better caching)
 COPY package.json package-lock.json ./
+COPY vendor ./vendor
 
 # Install dependencies
 RUN npm install
