@@ -10123,6 +10123,29 @@ domains:
             - on_receiver_recon
             - receiver_recon
             - on_receiver_recon
+
+          Settlement_Paid_In_Full_Reverse:
+            - receiver_recon
+            - on_receiver_recon
+
+          Settlement_Payment_Not_Received_Reverse:
+            - on_receiver_recon
+            - receiver_recon
+            - on_receiver_recon
+
+          Settlement_Underpaid_Or_Overpaid_Reverse:
+            - receiver_recon
+            - on_receiver_recon
+            - receiver_recon
+            - on_receiver_recon
+        # Which flows are expected depends on who runs them (collector as BAP, or the reverse flows with the collector as BPP), so all are optional
+        optional_flows:
+          - Settlement_Paid_In_Full
+          - Settlement_Payment_Not_Received
+          - Settlement_Underpaid_Or_Overpaid
+          - Settlement_Paid_In_Full_Reverse
+          - Settlement_Payment_Not_Received_Reverse
+          - Settlement_Underpaid_Or_Overpaid_Reverse
         validationModules: "../validations/ONDC:NTS10/validator#validate"
       "2.1.0":
         # RSF 2.1.0 — flows from automation-specifications config/flows/RSF (recon / on_recon)
