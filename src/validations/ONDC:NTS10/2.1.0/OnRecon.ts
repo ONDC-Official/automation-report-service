@@ -2,7 +2,7 @@ import { TestResult, Payload } from "../../../types/payload";
 import { saveFromElement } from "../../../utils/specLoader";
 import { getActionData } from "../../../services/actionDataService";
 import { runExternalSchemaAndL1Validation } from "../../shared/externalSchemaValidator";
-import { validateOnReconAgainstRecon } from "../../shared/nts10ReconValidations";
+import { validateOnReconPayload, validateOnReconAgainstRecon } from "../../shared/nts10ReconValidations";
 
 export default async function on_recon(
   element: Payload,
@@ -18,15 +18,23 @@ export default async function on_recon(
   // L0 + L1 (schema and x-validations rules)
   await runExternalSchemaAndL1Validation(jsonRequest, testResults);
 
+  // L2: payload rules L1 cannot express
+  try {
+    validateOnReconPayload(jsonRequest, testResults);
+  } catch (e: any) {
+    testResults.failed.push(`on_recon L2 payload checks errored: ${e?.message ?? e}`);
+  }
+
   // L2: compare with the recon this on_recon answers
   try {
-    const ctx = jsonRequest?.context;
-    const txnId = ctx?.transaction_id as string | undefined;
+    const txnId = jsonRequest?.context?.transaction_id as string | undefined;
     if (txnId) {
       const reconData = await getActionData(sessionID, flowId, txnId, "recon");
-      validateOnReconAgainstRecon(ctx, jsonRequest?.message, jsonRequest?.error, reconData, testResults);
+      validateOnReconAgainstRecon(jsonRequest, reconData, testResults);
     }
-  } catch (_) {}
+  } catch (e: any) {
+    testResults.failed.push(`on_recon L2 cross-call checks errored: ${e?.message ?? e}`);
+  }
 
   if (testResults.passed.length < 1 && testResults.failed.length < 1) {
     testResults.passed.push("Validated on_recon");
