@@ -131,7 +131,7 @@ describe("a full BOOKING certification run of the issuer", () => {
     fixture("fd-run-summary-valid.json", report);
 
     const { html } = generateFdHTMLReport(report);
-    expect(html).toContain("7 of 7 required flows run and judged");
+    expect(html).toContain("8 of 8 required flows run and judged");
     expect(html).toContain("fd_cancelled_after_funding");
     expect(html).toContain("Answer times");
     expect(html).toContain("kyc_status_read");
@@ -185,7 +185,7 @@ describe("a full BOOKING certification run of the issuer", () => {
     expect(report.certificate!.reasons).toEqual(["finding 0 (certification.missing-flow): cites no requirement ID, so no waiver can cover it"]);
     expect(post).not.toHaveBeenCalled();
     fixture("fd-run-summary-missing-flow.json", report);
-    expect(generateFdHTMLReport(report).html).toContain("6 of 7 required flows run and judged");
+    expect(generateFdHTMLReport(report).html).toContain("7 of 8 required flows run and judged");
   });
 
   it("a slow NP (P95 over the limit): REFUSED", async () => {
@@ -211,19 +211,19 @@ describe("a full BOOKING certification run of the issuer", () => {
     const sessions = await certificationRun("BPP", { samples: 0 });
     const report = await generateFdReport(reportInput(sessions), deps(sessions[0]!));
     // Each of the 7 flows asks for one quote and reads the application once; no flow reads the KYC status.
-    expect(row(report, "quote_request")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", n: 7, needed: 13 });
-    expect(row(report, "application_read")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", n: 7, needed: 13 });
+    expect(row(report, "quote_request")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", n: 8, needed: 12 });
+    expect(row(report, "application_read")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", n: 8, needed: 12 });
     expect(row(report, "kyc_status_read")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", n: 0, needed: 20 });
     expect(report.summary!.findings.map((f) => f.detail)).toEqual([
-      'application_read: INSUFFICIENT_SAMPLES, 7 of 20 timed answers; 13 more needed (P95 ≤ 2000 ms, "P95 ≤ 2s")',
+      'application_read: INSUFFICIENT_SAMPLES, 8 of 20 timed answers; 12 more needed (P95 ≤ 2000 ms, "P95 ≤ 2s")',
       'kyc_status_read: INSUFFICIENT_SAMPLES, 0 of 20 timed answers; 20 more needed (P95 ≤ 5000 ms, "P95 ≤ 5s")',
-      'quote_request: INSUFFICIENT_SAMPLES, 7 of 20 timed answers; 13 more needed (P95 ≤ 3000 ms, "Response: 3 seconds. Minimum quote validity: 30 minutes (D-12).")',
+      'quote_request: INSUFFICIENT_SAMPLES, 8 of 20 timed answers; 12 more needed (P95 ≤ 3000 ms, "Response: 3 seconds. Minimum quote validity: 30 minutes (D-12).")',
     ]);
     expect(rules(report)).toEqual(["sla.answer-time", "sla.answer-time", "sla.answer-time"]);
     expect(report.certificate!.decision).toBe("REFUSED");
     const { html } = generateFdHTMLReport(report);
     expect(html).toContain("INSUFFICIENT_SAMPLES");
-    expect(html).toContain("13 more");
+    expect(html).toContain("12 more");
   });
 
   it("FD_SLA_MIN_SAMPLES sets the minimum; an unreadable value keeps the default of 20", async () => {
@@ -231,7 +231,7 @@ describe("a full BOOKING certification run of the issuer", () => {
     process.env.FD_SLA_MIN_SAMPLES = "5";
     const lenient = await generateFdReport(reportInput(sessions), deps(sessions[0]!));
     expect(lenient.sla!.minSamples).toBe(5);
-    expect(row(lenient, "quote_request")).toMatchObject({ verdict: "PASS", n: 7 });
+    expect(row(lenient, "quote_request")).toMatchObject({ verdict: "PASS", n: 8 });
     expect(row(lenient, "kyc_status_read")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", needed: 5 });
 
     process.env.FD_SLA_MIN_SAMPLES = "0";
@@ -243,13 +243,13 @@ describe("a full BOOKING certification run of the issuer", () => {
   it("a payload without durationMs is not a sample", async () => {
     const sessions = await certificationRun("BPP", { durationMs: (action, sender) => (action === "application_read" && sender === "WORKBENCH" ? undefined : 40) });
     const report = await generateFdReport(reportInput(sessions), deps(sessions[0]!));
-    expect(row(report, "application_read")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", n: 0, untimed: 27, needed: 20 });
+    expect(row(report, "application_read")).toMatchObject({ verdict: "INSUFFICIENT_SAMPLES", n: 0, untimed: 28, needed: 20 });
     expect(report.certificate!.decision).toBe("REFUSED");
   });
 
   it("a late callback fails its deadline; one recorded before its request is taken as immediate", async () => {
     const sessions = await certificationRun("BPP");
-    const booking = sessions[0]!;
+    const booking = sessions.find((s) => s.flowId === "fd_booking")!;
     const late = booking.payloads.find((p) => p.action === "ON_ELIGIBILITY_CHECK")!;
     booking.shift(late.payloadId!, 31_000); // eligibility_check's SLA: 30 seconds
     const early = booking.payloads.find((p) => p.action === "ON_ACCOUNT_LINK")!;

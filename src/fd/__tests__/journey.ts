@@ -312,6 +312,7 @@ export class Session {
 
 /** The FD spec branch's flows (fd-protocol spec/to_pwb.py), as a session's flowConfigs lists them. */
 export const DEPLOYED_FLOWS = [
+  "fd_answer_times",
   "fd_booking",
   "fd_cancelled_after_funding",
   "fd_consent_withdrawn",
@@ -338,7 +339,7 @@ export const BOOKING_PLAN_FLOWS: Record<"BAP" | "BPP", string[]> = {
     "fd_redelivered_booking",
     "fd_vkyc_window_lapsed",
   ],
-  BPP: ["fd_booking", "fd_cancelled_after_funding", "fd_consent_withdrawn", "fd_party_conflict", "fd_replaced_quote_digest", "fd_replayed_request", "fd_stale_version"],
+  BPP: ["fd_answer_times", "fd_booking", "fd_cancelled_after_funding", "fd_consent_withdrawn", "fd_party_conflict", "fd_replaced_quote_digest", "fd_replayed_request", "fd_stale_version"],
 };
 
 const until = (action: string): JourneyStep[] => BOOKING_JOURNEY.slice(0, BOOKING_JOURNEY.findIndex((s) => s.action === action) + 1);

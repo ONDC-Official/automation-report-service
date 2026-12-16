@@ -13,6 +13,11 @@
  *   needs but the session's configuration lacks) was started in the session (it has a
  *   transaction in flowMap) and judged in this report. The plan names flows by the spec branch's
  *   own flow ids (the engine's SCENARIO_FLOW_IDS), so a plan flow is the session flow of that id.
+ * - A generated session (flowgen, `fdFlowgen` on the session): the flows are the session's own,
+ *   generated from its declaration (`fdDeclaration`). Every generated flow is required: a runnable
+ *   one must be run and judged; one the workbench cannot run yet is a blocker naming what it waits
+ *   on. The engine's plan still decides the requirements in scope, but its flow-catalogue blockers
+ *   (fixed flows not available, requirements no fixed flow covers) do not apply.
  * - Fail closed: every plan blocker (gaps, missing flows, declaration problems), every plan flow
  *   that was not run, and an unreadable declaration become findings of the run summary, with no
  *   requirement ID, so automation-db's issuance rule refuses them and no waiver can cover them.
@@ -48,14 +53,41 @@ export interface FdDeclarationInfo {
   problem?: string;
 }
 
-export type FdPlanFlowStatus = "JUDGED" | "NOT_STARTED" | "NOT_IN_REPORT" | "NOT_IN_SESSION";
+export type FdPlanFlowStatus = "JUDGED" | "NOT_STARTED" | "NOT_IN_REPORT" | "NOT_IN_SESSION" | "NOT_RUNNABLE";
 
 export interface FdPlanFlow {
   /** The plan's flow id, which is the session's (`fd_booking`, `fd_stale_version`, …). */
   flowId: string;
   status: FdPlanFlowStatus;
   verdict?: "PASS" | "FAIL";
+  /** A generated flow's name. */
+  name?: string;
+  /** NOT_RUNNABLE: the workbench features the flow waits on. */
+  waitsOn?: string[];
 }
+
+/** A generated flow as the session's flowgen plan lists it. */
+export interface FdGeneratedFlow {
+  flowId: string;
+  name: string;
+  runnable: boolean;
+  waitsOn: string[];
+}
+
+/** The session's generated flows (`fdFlowgen.plan`), or undefined for a session with fixed flows. */
+export function generatedFlowsOf(sessionDetails: unknown): FdGeneratedFlow[] | undefined {
+  const meta = isRecord(sessionDetails) ? sessionDetails.fdFlowgen : undefined;
+  if (!isRecord(meta) || !Array.isArray(meta.plan)) return undefined;
+  return meta.plan.filter(isRecord).map((f) => ({
+    flowId: String(f.flowId),
+    name: typeof f.name === "string" ? f.name : String(f.flowId),
+    runnable: f.runnable === true,
+    waitsOn: Array.isArray(f.waitsOn) ? f.waitsOn.map(String) : [],
+  }));
+}
+
+/** Blockers of the engine's plan that are about its fixed flow catalogue, not the NP. */
+const CATALOGUE_BLOCKER = /^(no flow to run|flow\(s\) not available:|\d+ in-scope requirement\(s\) no runnable flow covers:)/;
 
 export interface FdCertificationScope {
   declaration: FdDeclarationInfo;
@@ -80,7 +112,11 @@ export interface FdCertificationScope {
 /** The NP's capability declaration: the session's, else BOOKING only. */
 export function declarationOf(sessionDetails: unknown): FdDeclarationInfo {
   const fallback = (): FdCapabilityDeclaration => ({ actionGroups: [...FD_DEFAULT_DECLARATION.actionGroups] });
-  const raw = isRecord(sessionDetails) ? sessionDetails[FD_DECLARATION_KEY] : undefined;
+  let raw = isRecord(sessionDetails) ? sessionDetails[FD_DECLARATION_KEY] : undefined;
+  // A generated session keeps the whole declaration (`fdDeclaration`); certification reads its participant.
+  if ((raw === undefined || raw === null || raw === "") && isRecord(sessionDetails) && isRecord(sessionDetails.fdDeclaration)) {
+    raw = isRecord(sessionDetails.fdDeclaration.participant) ? sessionDetails.fdDeclaration.participant : sessionDetails.fdDeclaration;
+  }
   if (raw === undefined || raw === null || raw === "") return { source: "default", declaration: fallback() };
   let value: unknown = raw;
   if (typeof raw === "string") {
@@ -152,20 +188,31 @@ export function certificationScope(
     planError = e instanceof Error ? e.message : String(e);
     block("certification.plan", `the certification plan could not be computed: ${planError}`);
   }
-  for (const b of plan?.blockers ?? []) block("certification.plan", `plan: ${b}`);
+  const generated = generatedFlowsOf(input.sessionDetails);
+  for (const b of plan?.blockers ?? []) {
+    if (generated && CATALOGUE_BLOCKER.test(b)) continue;
+    block("certification.plan", `plan: ${b}`);
+  }
+  if (generated && generated.length === 0) block("certification.plan", "plan: the declaration generated no flow to run");
 
   // Each plan flow: run in the session and judged here?
   const judged = new Map(flows.map((f) => [f.flowId, f] as const));
   const known = new Set([...configured, ...Object.keys(input.flowMap ?? {}), ...input.requestedFlows]);
   // The plan's flows to run, and the ones it needs that the deployment lacks: both are required.
-  const required = [...new Set([...(plan?.flows ?? []), ...(plan?.missingFlows ?? [])])].sort();
+  const byId = new Map((generated ?? []).map((g) => [g.flowId, g] as const));
+  const required = generated
+    ? [...byId.keys()].sort()
+    : [...new Set([...(plan?.flows ?? []), ...(plan?.missingFlows ?? [])])].sort();
   const planFlows: FdPlanFlow[] = required.map((flowId) => {
+    const g = byId.get(flowId);
+    if (g && !g.runnable) return { flowId, name: g.name, status: "NOT_RUNNABLE", waitsOn: g.waitsOn };
+    const named = g ? { name: g.name } : {};
     const started = Boolean(input.flowMap?.[flowId]);
     const inReport = input.requestedFlows.includes(flowId) && judged.has(flowId);
-    if (inReport && started) return { flowId, status: "JUDGED", verdict: judged.get(flowId)!.verdict };
-    if (started) return { flowId, status: "NOT_IN_REPORT" };
-    if (inReport || known.has(flowId)) return { flowId, status: "NOT_STARTED" };
-    return { flowId, status: "NOT_IN_SESSION" };
+    if (inReport && started) return { flowId, ...named, status: "JUDGED", verdict: judged.get(flowId)!.verdict };
+    if (started) return { flowId, ...named, status: "NOT_IN_REPORT" };
+    if (inReport || known.has(flowId)) return { flowId, ...named, status: "NOT_STARTED" };
+    return { flowId, ...named, status: "NOT_IN_SESSION" };
   });
 
   const notFull: string[] = [];
@@ -174,13 +221,16 @@ export function certificationScope(
   for (const f of planFlows) {
     if (f.status === "JUDGED") continue;
     const why =
-      f.status === "NOT_STARTED"
+      f.status === "NOT_RUNNABLE"
+        ? `cannot be run on the workbench yet (waits on ${(f.waitsOn ?? []).join(", ") || "an engine feature"})`
+        : f.status === "NOT_STARTED"
         ? "was never started in this session"
         : f.status === "NOT_IN_REPORT"
           ? "ran in this session but is not in this report"
           : "is not a flow of this session";
-    notFull.push(`flow ${f.flowId} ${why}`);
-    block("certification.missing-flow", `the plan needs flow ${f.flowId}, which ${why}`);
+    const label = f.name ? `${f.flowId} (${f.name})` : f.flowId;
+    notFull.push(`flow ${label} ${why}`);
+    block("certification.missing-flow", `the plan needs flow ${label}, which ${why}`);
   }
 
   return {
