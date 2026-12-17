@@ -22,6 +22,9 @@ export const actions: String[] = [
   // RSF 2.1.0 (ONDC:NTS10) reconciliation
   "recon",
   "on_recon",
+  // RSF 1.0 (ONDC:NTS10 1.0.0) reconciliation
+  "receiver_recon",
+  "on_receiver_recon",
   // Non-standard pseudo-action recorded by the mock for ONDC:RET10's
   // Catalog_Rejection_Flow — a real recorded payload (context.action:
   // "catalog_rejection"), not one of Beckn's 20 canonical actions.
@@ -155,8 +158,11 @@ export const SACHET_INSURANCE_FLOWS_OBJ = {
 export const MOTOR_INSURANCE_FLOWS = [
   "Motor_Insurance_Application",
   "Motor_Insurance_Application(PRE-ORDER)",
+  "Motor_Insurance_Application(With_IGM)",
   "Claim_Motor_Insurance",
-  "Cancel_Motor_Insurance"
+  "Cancel_Motor_Insurance",
+  "Payment_Failure_Motor_Insurance",
+  "Payment_Failure_Motor_Insurance(PRE-ORDER)"
 ]
 
 export const MOTOR_INSURANCE_SELECT_ACTIONS = [
@@ -208,6 +214,7 @@ export const ENABLED_DOMAINS: String[] = [
   "ONDC:FIS12:2.3.0",
   "ONDC:FIS12:SL:2.3.0",
   "ONDC:FIS12:BL:2.3.0",
+  "ONDC:NTS10:1.0.0",
   "ONDC:NTS10:2.1.0",
   "ONDC:FIS13:2.0.1",
   "ONDC:FIS13:2.0.0:HEALTH INSURANCE",

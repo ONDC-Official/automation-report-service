@@ -10106,24 +10106,60 @@ domains:
         validationModules: "../validations/ONDC:RET18/validator#validate"
   ONDC:NTS10:
     versions:
-      "2.1.0":
+      "1.0.0":
+        # RSF 1.0 — flows from automation-specifications config/flows/RSF (receiver_recon / on_receiver_recon)
         flows:
-          RECON_buyer_initiated:
+          Settlement_Paid_In_Full:
+            - receiver_recon
+            - on_receiver_recon
+
+          Settlement_Payment_Not_Received:
+            - on_receiver_recon
+            - receiver_recon
+            - on_receiver_recon
+
+          Settlement_Underpaid_Or_Overpaid:
+            - receiver_recon
+            - on_receiver_recon
+            - receiver_recon
+            - on_receiver_recon
+        validationModules: "../validations/ONDC:NTS10/validator#validate"
+      "2.1.0":
+        # RSF 2.1.0 — flows from automation-specifications config/flows/RSF (recon / on_recon)
+        flows:
+          Settlement_Full_Paid:
+            - recon
+            - on_recon
+
+          Settlement_Full_Paid_Seller_Initiated:
+            - recon
+            - on_recon
+
+          Settlement_Order_Mismatch:
+            - recon
+            - on_recon
+
+          Settlement_Order_Mismatch_Seller_Initiated:
+            - recon
+            - on_recon
+
+          Settlement_Underpaid_Or_Overpaid:
             - recon
             - on_recon
             - recon
             - on_recon
 
-          RECON_seller_initiated:
+          Settlement_Underpaid_Or_Overpaid_Seller_Initiated:
             - recon
             - on_recon
             - recon
             - on_recon
-
-          ERROR_on_recon:
-            - recon
-            - on_recon
+        # Which flows are expected depends on who runs them (buyer-initiated or seller-initiated), so all are optional
         optional_flows:
-          - RECON_seller_initiated
-          - ERROR_on_recon
+          - Settlement_Full_Paid
+          - Settlement_Full_Paid_Seller_Initiated
+          - Settlement_Order_Mismatch
+          - Settlement_Order_Mismatch_Seller_Initiated
+          - Settlement_Underpaid_Or_Overpaid
+          - Settlement_Underpaid_Or_Overpaid_Seller_Initiated
         validationModules: "../validations/ONDC:NTS10/validator#validate"
