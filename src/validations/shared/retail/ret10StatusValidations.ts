@@ -7,6 +7,17 @@ import { isValidCancellationReasonId } from "./cancellationReasonCodes";
 import { findPrimaryFulfillment } from "./fulfillmentTypes";
 import { checkProviderCredsConsistency } from "./credsValidation";
 
+// Fulfillment-stage timestamps (pickup/out-for-delivery/delivery) are
+// stamped a few ms after the enclosing context.timestamp while the
+// response is built — same construction-order jitter as order.updated_at
+// (see ret10InitConfirmValidations.ts) — confirmed 2026-12-15 against a
+// real Multi_Option_Fulfillment_Flow session (e.g. context.timestamp
+// ...03.100Z vs fulfillment start.time.timestamp ...03.109Z, 9ms apart).
+const TIMESTAMP_TOLERANCE_MS = 5000;
+function timestampDiffMs(a: string, b: string): number {
+  return new Date(a).getTime() - new Date(b).getTime();
+}
+
 // Async counterpart to tagLayer (shared helper only supports sync callbacks)
 // — needed here since checkMonotonicOnStatusTimestamp/checkCrossActionConsistency/
 // checkRtoDelivered are all async.
@@ -207,7 +218,7 @@ function checkPicked(order: any, context: any, flowId: string, testResults: Test
   const pickupTime = delivery?.start?.time?.timestamp;
   if (!pickupTime) {
     testResults.failed.push("on_status (Order-picked-up): fulfillment.start.time.timestamp (pickup time) is missing");
-  } else if (context?.timestamp && pickupTime > context.timestamp) {
+  } else if (context?.timestamp && timestampDiffMs(pickupTime, context.timestamp) > TIMESTAMP_TOLERANCE_MS) {
     testResults.failed.push("on_status (Order-picked-up): pickup timestamp cannot be later than context.timestamp");
   } else {
     testResults.passed.push("on_status (Order-picked-up): pickup timestamp present and not future-dated");
@@ -243,7 +254,7 @@ function checkOutForDelivery(order: any, context: any, flowId: string, testResul
   const outForDeliveryTime = delivery?.start?.time?.timestamp;
   if (!outForDeliveryTime) {
     testResults.failed.push("on_status (Out-for-delivery): fulfillment.start.time.timestamp is missing");
-  } else if (context?.timestamp && outForDeliveryTime > context.timestamp) {
+  } else if (context?.timestamp && timestampDiffMs(outForDeliveryTime, context.timestamp) > TIMESTAMP_TOLERANCE_MS) {
     testResults.failed.push(
       "on_status (Out-for-delivery): start timestamp cannot be later than context.timestamp"
     );
@@ -270,7 +281,9 @@ function checkDelivered(order: any, context: any, flowId: string, testResults: T
   if (!deliveryTime) {
     testResults.failed.push("on_status (Order-delivered): fulfillment.end.time.timestamp (delivery time) is missing");
   } else {
-    if (context?.timestamp && deliveryTime > context.timestamp) {
+    const deliveryLaterThanContext =
+      !!context?.timestamp && timestampDiffMs(deliveryTime, context.timestamp) > TIMESTAMP_TOLERANCE_MS;
+    if (deliveryLaterThanContext) {
       testResults.failed.push(
         "on_status (Order-delivered): delivery timestamp cannot be later than context.timestamp"
       );
@@ -280,7 +293,7 @@ function checkDelivered(order: any, context: any, flowId: string, testResults: T
         "on_status (Order-delivered): delivery timestamp (end.time.timestamp) must be after the pickup timestamp (start.time.timestamp)"
       );
     }
-    if (!(context?.timestamp && deliveryTime > context.timestamp) && !(pickupTime && pickupTime >= deliveryTime)) {
+    if (!deliveryLaterThanContext && !(pickupTime && pickupTime >= deliveryTime)) {
       testResults.passed.push("on_status (Order-delivered): delivery timestamp is valid and after pickup");
     }
   }
@@ -318,12 +331,21 @@ async function checkCrossActionConsistency(
     }
   }
 
-  if (order?.updated_at && context?.timestamp && order.updated_at > context.timestamp) {
-    testResults.failed.push(
-      "on_status: order.updated_at should not be later than context.timestamp"
-    );
-  } else if (order?.updated_at && context?.timestamp) {
-    testResults.passed.push("on_status: order.updated_at is not later than context.timestamp");
+  if (order?.updated_at && context?.timestamp) {
+    // Same construction-order jitter as on_confirm (see
+    // ret10InitConfirmValidations.ts) — order.updated_at is stamped a few ms
+    // after context.timestamp while the response is built; real session
+    // evidence (2026-12-15) showed every on_status in a genuine Buyer
+    // Delivery flow failing by ~4ms under a strict ">" check. Tolerate a
+    // small clock-skew window instead of flagging on being "later" at all.
+    const diffMs = new Date(order.updated_at).getTime() - new Date(context.timestamp).getTime();
+    if (diffMs > 5000) {
+      testResults.failed.push(
+        "on_status: order.updated_at should not be later than context.timestamp"
+      );
+    } else {
+      testResults.passed.push("on_status: order.updated_at is not later than context.timestamp");
+    }
   }
 
   const onSearchData = await getActionData(sessionID, flowId, transactionId, "on_search");
@@ -584,20 +606,20 @@ async function checkRtoDelivered(
     }
   }
 
-  // Reason-code / cancelled_by mapping (BNP vs SNP), ported from
-  // log-validation-utility's mapCancellationID.
+  // Reason-code validation, ported from log-validation-utility's
+  // mapCancellationID. Does not role-gate by cancelled_by; see
+  // isValidCancellationReasonId's doc comment for why that check is
+  // unreliable in this harness.
   const cancellation = order?.cancellation;
   const reasonId = cancellation?.reason?.id;
-  const cancelledBy = cancellation?.cancelled_by;
-  if (reasonId && cancelledBy) {
-    const role: "BNP" | "SNP" = cancelledBy === context?.bap_id ? "BNP" : "SNP";
+  if (reasonId) {
     const version = context?.version || context?.core_version;
-    if (!isValidCancellationReasonId(role, reasonId, version)) {
+    if (!isValidCancellationReasonId(reasonId, version)) {
       testResults.failed.push(
-        `on_status (RTO): cancellation.reason.id ${reasonId} is not a valid/allowed reason code for ${role}`
+        `on_status (RTO): cancellation.reason.id ${reasonId} is not a valid Retail cancellation reason code`
       );
     } else {
-      testResults.passed.push(`on_status (RTO): cancellation.reason.id ${reasonId} is valid for ${role}`);
+      testResults.passed.push(`on_status (RTO): cancellation.reason.id ${reasonId} is valid`);
     }
   }
 

@@ -297,7 +297,7 @@ function calculateDefaultSelectionPrice(items: TreeNode[]) {
 export async function validateRet11OnSearch(
   element: Payload,
   _sessionID: string,
-  _flowId: string,
+  flowId: string,
   _actionId: string
 ): Promise<TestResult> {
   const { testResults, action, jsonRequest, context, message } = createBaseValidationSetup(element);
@@ -309,6 +309,16 @@ export async function validateRet11OnSearch(
     addDefaultValidationMessage(testResults, action);
     return testResults;
   }
+
+  // An incremental catalog push resends only a partial provider delta (no
+  // tags/fulfillments/locations necessarily included) — same root cause as
+  // the RET10 port's isIncrementalCatalogPush (ret10SearchValidations.ts).
+  // Confirmed 2026-12-17: feeding a real incremental on_search through
+  // RET11's own on_search (this file isn't covered by RET10's fallback)
+  // produced the exact same false "serviceability construct must be
+  // present" / fulfillment_id / location_id failures RET10 had before that
+  // fix — this file ported the checks but not the exemption.
+  const isIncrementalCatalogPush = /incremental/i.test(flowId || "");
 
   const providers = onSearchCatalog["bpp/providers"];
   const prvdrsId = new Set<string>();
@@ -398,7 +408,7 @@ export async function validateRet11OnSearch(
         testResults.passed.push(`on_search: item id ${item.id} is unique in bpp/providers[${i}]`);
       }
       if (item.fulfillment_id) {
-        if (!onSearchFFIdsArray[i]?.has(item.fulfillment_id)) {
+        if (!onSearchFFIdsArray[i]?.has(item.fulfillment_id) && !isIncrementalCatalogPush) {
           testResults.failed.push(
             `on_search: items[${j}].fulfillment_id "${item.fulfillment_id}" must match a fulfillment id in bpp/providers[${i}]/fulfillments`
           );
@@ -409,7 +419,7 @@ export async function validateRet11OnSearch(
         }
       }
       if (item.location_id) {
-        if (!prvdrLocId.has(item.location_id)) {
+        if (!prvdrLocId.has(item.location_id) && !isIncrementalCatalogPush) {
           testResults.failed.push(
             `on_search: items[${j}].location_id "${item.location_id}" must match a location id in bpp/providers[${i}]/locations`
           );
@@ -575,7 +585,9 @@ export async function validateRet11OnSearch(
     const tags = provider.tags || [];
     const serviceabilityEntries = tags.filter((t: any) => t.code === "serviceability");
     if (serviceabilityEntries.length === 0) {
-      testResults.failed.push(`on_search: bpp/providers[${i}]/tags must include a serviceability construct`);
+      if (!isIncrementalCatalogPush) {
+        testResults.failed.push(`on_search: bpp/providers[${i}]/tags must include a serviceability construct`);
+      }
     } else {
       testResults.passed.push(`on_search: bpp/providers[${i}]/tags includes a serviceability construct`);
     }

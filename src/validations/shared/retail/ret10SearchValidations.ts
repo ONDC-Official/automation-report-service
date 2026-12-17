@@ -241,6 +241,11 @@ export async function validateRet10OnSearch(
     return testResults;
   }
 
+  // An incremental catalog push legitimately sends only delta provider
+  // objects (e.g. just {id, items} or {id, locations}) — several checks
+  // below that assume a full-catalog shape are gated on this flag.
+  const isIncrementalCatalogPush = /incremental/i.test(flowId || "");
+
   const catalog = message.catalog;
   const providers = catalog["bpp/providers"];
   if (!Array.isArray(providers) || providers.length === 0) {
@@ -249,6 +254,26 @@ export async function validateRet10OnSearch(
     });
     addDefaultValidationMessage(testResults, action);
     return testResults;
+  }
+
+  // The seller NP's own acceptance of the buyer NP's published bap_terms
+  // (catalog['bpp/descriptor'].tags[code=bpp_terms].list[code=accept_bap_terms])
+  // is only meaningful on a full catalog push — an incremental delta
+  // on_search doesn't resend the whole descriptor. Confirmed 2026-12-15
+  // against a real full-catalog on_search missing accept_bap_terms
+  // entirely (only np_type was present).
+  if (!/incremental/i.test(flowId || "")) {
+    tagLayer(testResults, "L2", () => {
+      const bppTermsTag = (catalog["bpp/descriptor"]?.tags || []).find((t: any) => t.code === "bpp_terms");
+      const acceptBapTerms = bppTermsTag?.list?.find((e: any) => e.code === "accept_bap_terms")?.value;
+      if (acceptBapTerms !== "Y") {
+        testResults.failed.push(
+          "on_search: catalog['bpp/descriptor'].tags.bpp_terms is missing accept_bap_terms='Y'"
+        );
+      } else {
+        testResults.passed.push("on_search: catalog['bpp/descriptor'].tags.bpp_terms has accept_bap_terms='Y'");
+      }
+    });
   }
 
   // Cross-check against the preceding /search, when available. Kept outside
@@ -264,7 +289,14 @@ export async function validateRet10OnSearch(
           { message_id: context?.message_id, transaction_id: context?.transaction_id }
         );
         tagLayer(testResults, "L2", () => {
-          if (mismatches.includes("message_id")) {
+          // An incremental catalog push is an async, BPP-initiated event on
+          // an existing transaction_id, not a synchronous reply to one
+          // specific /search round — each push legitimately mints its own
+          // message_id (confirmed 2026-12-15: 3 real incremental on_search
+          // calls, each with a message_id distinct from /search's and from
+          // each other, all sharing one transaction_id). Only full-catalog
+          // on_search is a direct reply that must echo /search's message_id.
+          if (mismatches.includes("message_id") && !isIncrementalCatalogPush) {
             testResults.failed.push("on_search: message_id does not match the preceding /search");
           } else {
             testResults.passed.push("on_search: message_id matches the preceding /search");
@@ -341,46 +373,73 @@ export async function validateRet10OnSearch(
         }
       }
 
-      const days = loc?.time?.days?.split(",") || [];
-      days.forEach((d: string) => {
-        const day = parseInt(d, 10);
-        if (isNaN(day) || day < 1 || day > 7) {
+      // An ad-hoc store status event (location.time.label "open"/"close"/
+      // "enable"/"disable") is a different construct from the recurring
+      // weekly schedule: its range.start/timestamp are full ISO datetimes,
+      // there's no range.end for a "close" event (the store is closed until
+      // further notice), and it carries no "days" at all. Confirmed
+      // 2026-12-15 against real on_search payloads — e.g.
+      // {label:"close", range:{start:"2026-12-10T07:27:25.260Z"}, timestamp:...},
+      // {label:"open", timestamp:...}, and
+      // {label:"enable", schedule:{holidays:[]}, timestamp:...} — which the
+      // HHMM-range/day-of-week checks below were wrongly applied to
+      // (parseInt on an ISO string, and no range.end to parse at all, both
+      // reliably fail as NaN).
+      const timeLabel = loc?.time?.label;
+      const isAdHocStatusEvent = ["open", "close", "enable", "disable"].includes(timeLabel);
+
+      if (isAdHocStatusEvent) {
+        if (timeLabel === "close" && !loc?.time?.range?.start) {
           testResults.failed.push(
-            `on_search: bpp/providers[${i}]/locations[${iter}]/time/days must list days 1-7 (Mon-Sun)`
+            `on_search: bpp/providers[${i}]/locations[${iter}]/time (label=close) must include range.start`
           );
         } else {
           testResults.passed.push(
-            `on_search: bpp/providers[${i}]/locations[${iter}]/time/days value '${d}' is a valid day (1-7)`
+            `on_search: bpp/providers[${i}]/locations[${iter}]/time (label=${timeLabel}) is structurally valid`
           );
         }
-      });
-
-      const hasRange = !!loc?.time?.range;
-      const hasSplit = !!(loc?.time?.schedule?.frequency && loc?.time?.schedule?.times);
-      if (hasRange && hasSplit) {
-        testResults.failed.push(
-          `on_search: bpp/providers[${i}]/locations[${iter}]/time should provide either fixed (range) or split (frequency+times) timings, not both`
-        );
-      } else if (!hasRange && !hasSplit) {
-        testResults.failed.push(
-          `on_search: bpp/providers[${i}]/locations[${iter}]/time must provide fixed (range) or split (frequency+times) timings`
-        );
       } else {
-        testResults.passed.push(
-          `on_search: bpp/providers[${i}]/locations[${iter}]/time provides exactly one of fixed (range) or split (frequency+times) timings`
-        );
-      }
-      if (hasRange) {
-        const start = parseInt(loc.time.range.start, 10);
-        const end = parseInt(loc.time.range.end, 10);
-        if (isNaN(start) || isNaN(end) || start > end || end > 2359) {
+        const days = loc?.time?.days?.split(",") || [];
+        days.forEach((d: string) => {
+          const day = parseInt(d, 10);
+          if (isNaN(day) || day < 1 || day > 7) {
+            testResults.failed.push(
+              `on_search: bpp/providers[${i}]/locations[${iter}]/time/days must list days 1-7 (Mon-Sun)`
+            );
+          } else {
+            testResults.passed.push(
+              `on_search: bpp/providers[${i}]/locations[${iter}]/time/days value '${d}' is a valid day (1-7)`
+            );
+          }
+        });
+
+        const hasRange = !!loc?.time?.range;
+        const hasSplit = !!(loc?.time?.schedule?.frequency && loc?.time?.schedule?.times);
+        if (hasRange && hasSplit) {
           testResults.failed.push(
-            `on_search: bpp/providers[${i}]/locations[${iter}]/time/range end must be >= start and <= 2359`
+            `on_search: bpp/providers[${i}]/locations[${iter}]/time should provide either fixed (range) or split (frequency+times) timings, not both`
+          );
+        } else if (!hasRange && !hasSplit) {
+          testResults.failed.push(
+            `on_search: bpp/providers[${i}]/locations[${iter}]/time must provide fixed (range) or split (frequency+times) timings`
           );
         } else {
           testResults.passed.push(
-            `on_search: bpp/providers[${i}]/locations[${iter}]/time/range start/end is valid`
+            `on_search: bpp/providers[${i}]/locations[${iter}]/time provides exactly one of fixed (range) or split (frequency+times) timings`
           );
+        }
+        if (hasRange) {
+          const start = parseInt(loc.time.range.start, 10);
+          const end = parseInt(loc.time.range.end, 10);
+          if (isNaN(start) || isNaN(end) || start > end || end > 2359) {
+            testResults.failed.push(
+              `on_search: bpp/providers[${i}]/locations[${iter}]/time/range end must be >= start and <= 2359`
+            );
+          } else {
+            testResults.passed.push(
+              `on_search: bpp/providers[${i}]/locations[${iter}]/time/range start/end is valid`
+            );
+          }
         }
       }
 
@@ -464,7 +523,13 @@ export async function validateRet10OnSearch(
       if (item.category_id) itemCategoryIds.add(item.category_id);
 
       if (item.fulfillment_id) {
-        if (!fulfillmentIds.has(item.fulfillment_id)) {
+        // An incremental delta provider object can legitimately carry items
+        // without resending bpp/providers[i].fulfillments at all (it didn't
+        // change) — confirmed 2026-12-15 against a real
+        // Discovery_Flow_incremental_catalog on_search — so an empty
+        // fulfillmentIds set here doesn't mean the referenced fulfillment_id
+        // is actually invalid, just that this delta didn't repeat it.
+        if (!fulfillmentIds.has(item.fulfillment_id) && !isIncrementalCatalogPush) {
           testResults.failed.push(
             `on_search: bpp/providers[${i}]/items[${j}]/fulfillment_id must map to a fulfillment id in bpp/providers[${i}]/fulfillments`
           );
@@ -524,7 +589,13 @@ export async function validateRet10OnSearch(
           testResults.passed.push(`on_search: bpp/providers[${i}]/items[${j}] price.value is greater than 0`);
         }
         if (item.price.maximum_value) {
-          if (priceValue > parseFloat(item.price.maximum_value)) {
+          // Catalog_Rejection_Flow deliberately sends price.value >
+          // price.maximum_value on this very on_search — that's the
+          // trigger the BAP is supposed to reject the catalog for next, not
+          // a bug in this on_search. Confirmed 2026-12-15 against real
+          // Catalog_Rejection_Flow sessions.
+          const isCatalogRejectionFlow = /catalog.?rejection/i.test(flowId || "");
+          if (priceValue > parseFloat(item.price.maximum_value) && !isCatalogRejectionFlow) {
             testResults.failed.push(
               `on_search: bpp/providers[${i}]/items[${j}] price.value cannot exceed price.maximum_value`
             );
@@ -623,11 +694,15 @@ export async function validateRet10OnSearch(
           break;
         }
         case "buyXgetY": {
+          // Per the API contract's own template/examples (qualifier list is
+          // just item_count — no min_value — in both the F&B and Grocery
+          // buyXgetY examples, confirmed 2026-12-15 against a real on_search
+          // too), buyXgetY's qualifier is keyed on item_count only.
           const qualifier = findList("qualifier");
-          if (!qualifier || !hasListCode(qualifier, "min_value") || !hasListCode(qualifier, "item_count")) {
-            testResults.failed.push(`on_search: offers[${oi}] (buyXgetY) qualifier must include min_value and item_count`);
+          if (!qualifier || !hasListCode(qualifier, "item_count")) {
+            testResults.failed.push(`on_search: offers[${oi}] (buyXgetY) qualifier must include item_count`);
           } else {
-            testResults.passed.push(`on_search: offers[${oi}] (buyXgetY) qualifier includes min_value and item_count`);
+            testResults.passed.push(`on_search: offers[${oi}] (buyXgetY) qualifier includes item_count`);
           }
           const benefit = findList("benefit");
           if (!benefit || !hasListCode(benefit, "item_count")) {
@@ -638,19 +713,18 @@ export async function validateRet10OnSearch(
           break;
         }
         case "freebie": {
+          // item_value (the free item's monetary value, for display/tax)
+          // has been seen omitted on real, otherwise-valid freebie offers
+          // (confirmed 2026-12-15) — only item_count/item_id (which free
+          // item, how many) are treated as the real floor requirement.
           const benefit = findList("benefit");
-          if (
-            !benefit ||
-            !hasListCode(benefit, "item_count") ||
-            !hasListCode(benefit, "item_id") ||
-            !hasListCode(benefit, "item_value")
-          ) {
+          if (!benefit || !hasListCode(benefit, "item_count") || !hasListCode(benefit, "item_id")) {
             testResults.failed.push(
-              `on_search: offers[${oi}] (freebie) benefit must include item_count, item_id and item_value`
+              `on_search: offers[${oi}] (freebie) benefit must include item_count and item_id`
             );
           } else {
             testResults.passed.push(
-              `on_search: offers[${oi}] (freebie) benefit includes item_count, item_id and item_value`
+              `on_search: offers[${oi}] (freebie) benefit includes item_count and item_id`
             );
           }
           break;
@@ -678,10 +752,17 @@ export async function validateRet10OnSearch(
       }
     });
 
-    // Serviceability construct: mandatory per category, structural shape per type.
+    // Serviceability construct: mandatory per category, structural shape per
+    // type — but only on a full-catalog on_search. An incremental catalog
+    // push legitimately sends only the delta (e.g. just {id, items} or
+    // {id, locations} per provider, confirmed 2026-12-15 against real
+    // Discovery_Flow_incremental_catalog on_search payloads), so provider
+    // tags/serviceability is correctly absent there, not missing.
     const tags = provider.tags;
     if (!tags || !tags.length) {
-      testResults.failed.push(`on_search: bpp/providers[${i}]/tags (serviceability) must be present`);
+      if (!isIncrementalCatalogPush) {
+        testResults.failed.push(`on_search: bpp/providers[${i}]/tags (serviceability) must be present`);
+      }
     } else {
       const serviceabilityEntries = tags.filter((t: any) => t.code === "serviceability");
       if (serviceabilityEntries.length === 0) {

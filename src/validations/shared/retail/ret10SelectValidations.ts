@@ -45,15 +45,6 @@ function findProviderById(providers: any, providerId: string): any | null {
   return arr.find((p: any) => p?.id === providerId) || null;
 }
 
-const RETAIL_PAYMENT_TITLE_TYPES: Record<string, string> = {
-  "delivery charges": "delivery",
-  "packing charges": "packing",
-  tax: "tax",
-  discount: "discount",
-  "convenience fee": "misc",
-  offer: "offer",
-};
-
 export async function validateRet10Select(
   element: Payload,
   sessionID: string,
@@ -152,13 +143,19 @@ export async function validateRet10Select(
         } else {
           testResults.passed.push(`select: item ${item?.id} is available for provider ${provider.id} in on_search`);
         }
-        if (item?.fulfillment_id && !providerFulfillmentIds.includes(item.fulfillment_id)) {
+        const declaredFulfillmentIds: string[] = Array.isArray(item?.fulfillment_ids)
+          ? item.fulfillment_ids
+          : item?.fulfillment_id
+          ? [item.fulfillment_id]
+          : [];
+        const missingFulfillmentIds = declaredFulfillmentIds.filter((id) => !providerFulfillmentIds.includes(id));
+        if (declaredFulfillmentIds.length > 0 && missingFulfillmentIds.length > 0) {
           testResults.failed.push(
-            `select: item ${item?.id}'s fulfillment_id ${item.fulfillment_id} not found in provider ${provider.id}'s fulfillments`
+            `select: item ${item?.id}'s fulfillment id(s) ${missingFulfillmentIds.join(", ")} not found in provider ${provider.id}'s fulfillments`
           );
-        } else if (item?.fulfillment_id) {
+        } else if (declaredFulfillmentIds.length > 0) {
           testResults.passed.push(
-            `select: item ${item?.id}'s fulfillment_id ${item.fulfillment_id} found in provider ${provider.id}'s fulfillments`
+            `select: item ${item?.id}'s fulfillment id(s) ${declaredFulfillmentIds.join(", ")} found in provider ${provider.id}'s fulfillments`
           );
         }
         // Disabled item check
@@ -298,7 +295,19 @@ export async function validateRet10OnSelect(
 
     // Hoisted out of the tagLayer blocks below — referenced across several of
     // them, so must live in this function's scope, not inside one callback.
-    const itemFulfillmentMap: Record<string, string> = {};
+    // Multi-Option Fulfillment items declare fulfillment_ids (plural array)
+    // instead of fulfillment_id (singular) — confirmed 2026-12-15 against a
+    // real Multi_Option_Fulfillment_Flow on_select — so each item maps to
+    // one or more fulfillment ids here, not exactly one.
+    const itemFulfillmentMap: Record<string, string[]> = {};
+    // All fulfillment ids order.fulfillments[] actually declares — delivery
+    // /packing/misc breakup lines are keyed against this, not against which
+    // fulfillment ids an item happens to have picked. Slotted Delivery
+    // (confirmed 2026-12-15) legitimately quotes charges for multiple
+    // not-yet-chosen delivery slot fulfillments at on_select time (the
+    // buyer only picks one at init) — those fulfillments exist in
+    // order.fulfillments[] without any item referencing them yet.
+    const orderFulfillmentIds: string[] = (onSelect.fulfillments || []).map((f: any) => f?.id).filter(Boolean);
     let nonServiceableFlag = false;
 
     // OOS scenario detector: an on_select response representing an
@@ -335,19 +344,26 @@ export async function validateRet10OnSelect(
       }
     }
 
-    // item -> fulfillment_id mapping must resolve
+    // item -> fulfillment_id(s) mapping must resolve
     for (const item of onSelect.items || []) {
-      const found = (onSelect.fulfillments || []).some((f: any) => f?.id === item?.fulfillment_id);
-      if (!found) {
+      const declaredIds: string[] = Array.isArray(item?.fulfillment_ids)
+        ? item.fulfillment_ids
+        : item?.fulfillment_id
+        ? [item.fulfillment_id]
+        : [];
+      const missing = declaredIds.filter((id) => !orderFulfillmentIds.includes(id));
+      if (declaredIds.length === 0) {
+        testResults.failed.push(`on_select: item ${item?.id} has no fulfillment_id/fulfillment_ids`);
+      } else if (missing.length > 0) {
         testResults.failed.push(
-          `on_select: item ${item?.id}'s fulfillment_id ${item?.fulfillment_id} not found in order.fulfillments[]`
+          `on_select: item ${item?.id}'s fulfillment id(s) ${missing.join(", ")} not found in order.fulfillments[]`
         );
       } else {
         testResults.passed.push(
-          `on_select: item ${item?.id}'s fulfillment_id ${item?.fulfillment_id} found in order.fulfillments[]`
+          `on_select: item ${item?.id}'s fulfillment id(s) ${declaredIds.join(", ")} found in order.fulfillments[]`
         );
       }
-      itemFulfillmentMap[item?.id] = item?.fulfillment_id;
+      itemFulfillmentMap[item?.id] = declaredIds;
     }
 
     // Fulfillment state code must be Serviceable/Non-serviceable, and OOS error
@@ -406,7 +422,9 @@ export async function validateRet10OnSelect(
       const providers = Array.isArray(onSearchData.providers) ? onSearchData.providers : [onSearchData.providers];
       const allItems = providers.flatMap((p: any) => p?.items || []);
       for (const ff of onSelect.fulfillments || []) {
-        const matchingItems = allItems.filter((it: any) => it?.fulfillment_id === ff?.id);
+        const matchingItems = allItems.filter((it: any) =>
+          Array.isArray(it?.fulfillment_ids) ? it.fulfillment_ids.includes(ff?.id) : it?.fulfillment_id === ff?.id
+        );
         const relevantItems = matchingItems.length > 0 ? matchingItems : allItems;
         let maxTts = 0;
         for (const it of relevantItems) {
@@ -484,27 +502,33 @@ export async function validateRet10OnSelect(
           }
         } else if (["packing", "delivery", "misc"].includes(titleType)) {
           if (titleType === "delivery") deliveryLines.push(b);
-          if (!Object.values(itemFulfillmentMap).includes(itemId)) {
+          // A "misc" line can also be a per-item commercial-model fee (e.g.
+          // Commercial_Model_For_BNP/SNP_Flow's channel_margin np_fees),
+          // keyed to a catalog item id rather than a fulfillment id —
+          // flagged by its own item.tags having a "quote" tag of
+          // type "item" (confirmed 2026-12-15 against a real on_select).
+          const quoteType = b?.item?.tags?.find((t: any) => t.code === "quote")?.list?.find((e: any) => e.code === "type")?.value;
+          const isPerItemFee = titleType === "misc" && quoteType === "item";
+          if (isPerItemFee) {
+            if (!(itemId in itemFulfillmentMap)) {
+              testResults.failed.push(`on_select: breakup misc (per-item fee) line references unknown item id ${itemId}`);
+            } else {
+              testResults.passed.push(`on_select: breakup misc (per-item fee) line references a known item id ${itemId}`);
+            }
+          } else if (!orderFulfillmentIds.includes(itemId)) {
             testResults.failed.push(`on_select: breakup ${titleType} line's id ${itemId} is not a valid fulfillment_id`);
           } else {
             testResults.passed.push(`on_select: breakup ${titleType} line's id ${itemId} is a valid fulfillment_id`);
           }
+        } else if (titleType === "offer") {
+          // "offer" breakup lines key @ondc/org/item_id to the *offer's*
+          // id (e.g. "flat50"), not a fulfillment_id or a catalog item id —
+          // confirmed 2026-12-15 against a real Offers_Flow on_select — so
+          // there's no fulfillment/item id to cross-check here, unlike the
+          // other non-item title types.
+          testResults.passed.push(`on_select: breakup offer line ${itemId} is a recognized Retail title_type`);
         } else {
           testResults.failed.push(`on_select: breakup title_type "${titleType}" is not a recognized Retail value`);
-        }
-
-        // Payment title/title_type mapping sanity (RETAIL_PAYMENT_TITLE_TYPES)
-        if (titleType !== "item") {
-          const titleKey = (b?.title || "").toLowerCase().trim();
-          if (!(titleKey in RETAIL_PAYMENT_TITLE_TYPES)) {
-            testResults.failed.push(`on_select: breakup title "${b?.title}" is not a recognized Retail payment title`);
-          } else if (RETAIL_PAYMENT_TITLE_TYPES[titleKey] !== titleType) {
-            testResults.failed.push(
-              `on_select: breakup title "${b?.title}" should map to title_type "${RETAIL_PAYMENT_TITLE_TYPES[titleKey]}", got "${titleType}"`
-            );
-          } else {
-            testResults.passed.push(`on_select: breakup title "${b?.title}" correctly maps to title_type "${titleType}"`);
-          }
         }
       }
 

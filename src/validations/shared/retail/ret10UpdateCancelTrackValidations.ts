@@ -9,7 +9,6 @@ import { checkProviderCredsConsistency } from "./credsValidation";
 // Reason-code tables ported from log-validation-utility/constants/reasonCode.ts
 // and constants/index.ts (values copied verbatim, source retained as comments).
 const BUYER_RETURN_REASON_IDS = new Set(["001", "002", "003", "004", "005"]); // buyerReturnId
-const BUYER_CANCELLATION_REASON_IDS = new Set(["051", "052", "053", "999", "010"]); // buyerCancellationRid
 const RETURN_REQUEST_REASON_CODES = ["001", "002", "003", "004", "005"]; // return_request_reasonCodes
 const PARTCANCEL_RETURN_REASON_CODES = ["002", "012"]; // partcancel_return_reasonCodes
 const RETURN_REJECTED_REQUEST_REASON_CODES = ["001", "002", "003", "004", "005", "007", "008"]; // return_rejected_request_reasonCodes
@@ -493,9 +492,10 @@ export async function validateRet10Cancel(
     // cancellation scenarios.
     tagLayer(testResults, "L3", () => {
       const reasonId = message?.cancellation_reason_id;
-      if (reasonId && !BUYER_CANCELLATION_REASON_IDS.has(reasonId)) {
+      const version = context?.version || context?.core_version;
+      if (reasonId && !isValidCancellationReasonId(reasonId, version)) {
         testResults.failed.push(
-          `cancel: cancellation_reason_id "${reasonId}" is not a valid buyer-initiated cancellation reason id`
+          `cancel: cancellation_reason_id "${reasonId}" is not a valid Retail cancellation reason id`
         );
       } else if (reasonId) {
         testResults.passed.push(`cancel: cancellation_reason_id "${reasonId}" is valid`);
@@ -593,18 +593,19 @@ export async function validateRet10OnCancel(
         }
       });
 
-      // BNP/SNP reason-code mapping, ported from log-validation-utility's
-      // mapCancellationID — flow-specific to cancellation scenarios.
-      if (reasonId && cancelledBy) {
+      // Reason-code validation, ported from log-validation-utility's
+      // mapCancellationID — flow-specific to cancellation scenarios. Does
+      // not role-gate by cancelled_by; see isValidCancellationReasonId's
+      // doc comment for why that check is unreliable in this harness.
+      if (reasonId) {
         tagLayer(testResults, "L3", () => {
-          const role: "BNP" | "SNP" = cancelledBy === context?.bap_id ? "BNP" : "SNP";
           const version = context?.version || context?.core_version;
-          if (!isValidCancellationReasonId(role, reasonId, version)) {
+          if (!isValidCancellationReasonId(reasonId, version)) {
             testResults.failed.push(
-              `on_cancel: cancellation reason_id "${reasonId}" is not a valid reason for cancelled_by=${role}`
+              `on_cancel: cancellation reason_id "${reasonId}" is not a valid Retail cancellation reason id`
             );
           } else {
-            testResults.passed.push(`on_cancel: cancellation reason_id "${reasonId}" is valid for cancelled_by=${role}`);
+            testResults.passed.push(`on_cancel: cancellation reason_id "${reasonId}" is valid`);
           }
         });
       }

@@ -24,7 +24,12 @@ export async function validateRet10CatalogRejection(
   actionId: string
 ): Promise<TestResult> {
   const { testResults, jsonRequest, context } = createBaseValidationSetup(element);
-  const errors = jsonRequest?.message?.errors;
+  // Different mock/BPP implementations have been seen putting the rejection
+  // reasons in different places — RET10 nests them under message.errors,
+  // while RET13 sends them as a top-level sibling of context (no `message`
+  // key at all), confirmed 2026-12-15 against real Catalog_Rejection_Flow
+  // payloads for both. Accept either.
+  const errors = jsonRequest?.message?.errors ?? jsonRequest?.errors;
 
   tagLayer(testResults, "L3", () => {
     if (!context) {
