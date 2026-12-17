@@ -78,14 +78,33 @@ function isV125(version: string | undefined): boolean {
   return (version || "").startsWith("1.2.5");
 }
 
+/**
+ * Validates a cancellation_reason_id exists in the Retail reason-code table
+ * for the given version. Deliberately does NOT enforce the table's
+ * `usedBy` (BNP/SNP) role against who actually sent the cancel/on_cancel —
+ * two reasons, confirmed against real recorded sessions (2026-12-15):
+ *
+ * 1. The `cancelled_by` field in on_cancel doesn't reliably identify BNP vs
+ *    SNP in this workbench's self-test harness: bap_id and bpp_id are both
+ *    the same "dev-workbench.ondc.tech" domain (the harness plays both
+ *    sides), and `cancelled_by` has been seen set to a third, unrelated
+ *    value ("dev-automation.ondc.org") that matches neither — so any
+ *    literal `cancelled_by === bap_id` role check is close to arbitrary
+ *    here, not a real signal.
+ * 2. Even on real networks, the `usedBy` column records whose decision
+ *    *caused* the cancellation for settlement purposes, not which network
+ *    role is structurally allowed to carry that code in which action — a
+ *    real /cancel call (always sent BAP->BPP) legitimately carries a
+ *    seller-caused reason (e.g. "002", relayed from the SNP to the buyer).
+ *
+ * So this only answers "is this a real Retail cancellation reason code for
+ * this version" — not "...and was it used by the right party."
+ */
 export function isValidCancellationReasonId(
-  cancelledByRole: "BNP" | "SNP",
   reasonId: string | undefined,
   version?: string
 ): boolean {
   if (!reasonId) return false;
   const table = isV125(version) ? CANCELLATION_REASON_CODES_1_2_5 : CANCELLATION_REASON_CODES_1_2_0;
-  const entry = table[reasonId];
-  if (!entry) return false;
-  return entry.usedBy === cancelledByRole;
+  return !!table[reasonId];
 }

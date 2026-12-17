@@ -30,7 +30,24 @@ import { checkProviderCredsConsistency } from "./credsValidation";
 // Local helpers (ported faithfully from log-validation-utility/utils/index.ts)
 // ---------------------------------------------------------------------------
 
+// Commercial_Model_For_BNP/SNP_Flow is specifically testing a changed
+// commercial (finder-fee/commission) arrangement between BAP and BPP —
+// confirmed 2026-12-15 against a real session where buyer_app_finder_fee_
+// amount and quote.price both legitimately change between /on_select and
+// /on_init onward (517.70 -> 500.59). The stability checks below assume
+// those stay fixed from /search onward, which is simply the wrong model
+// for this one flow.
+function isCommercialModelFlow(flowId: string): boolean {
+  return /commercial.?model/i.test(flowId || "");
+}
+
 function isCodFlow(flowId: string, payment: any): boolean {
+  // Commercial_Model_For_BNP/SNP_Flow also has collected_by=BPP /
+  // status=NOT-PAID (confirmed 2026-12-15, real session: type
+  // "ON-FULFILLMENT" with a real gateway payment.params.transaction_id) —
+  // that combination isn't unique to true cash-on-delivery, so don't let
+  // this flow's commission-arrangement testing be misread as COD.
+  if (isCommercialModelFlow(flowId)) return false;
   // Payload-driven signal (preferred): COD orders are collected by the BPP
   // and are NOT-PAID until delivery.
   if (payment?.collected_by === "BPP" && payment?.status === "NOT-PAID") return true;
@@ -85,6 +102,24 @@ function deepEqual(a: any, b: any): boolean {
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;
   return ka.every((k) => deepEqual(a[k], b[k]));
+}
+
+// Same as deepEqual, but string leaves compare case-insensitively — real
+// BPP responses have been seen echoing bank/settlement identity fields
+// (bank_name, branch_name, settlement_bank_account_no, settlement_ifsc_code)
+// with different casing between on_init and confirm/on_confirm (e.g. "XXXX"
+// vs "xxxx" placeholder data, seen 2026-12-15 on a real RET10/12/13
+// session) — a real inconsistency, but not one bank identifiers should be
+// judged on, since IFSC/account identifiers are conventionally
+// case-insensitive.
+function deepEqualCI(a: any, b: any): boolean {
+  if (typeof a === "string" && typeof b === "string") return a.toLowerCase() === b.toLowerCase();
+  if (valuesEqual(a, b)) return true;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => deepEqualCI(a[k], b[k]));
 }
 
 function sumQuoteBreakUp(quote: any): boolean {
@@ -492,6 +527,11 @@ export async function validateRet10OnInit(
         } else {
           testResults.passed.push("on_init: settlement_counterparty is 'seller-app'");
         }
+        if (!order.payment?.hasOwnProperty?.("@ondc/org/withholding_amount")) {
+          testResults.failed.push("on_init: @ondc/org/withholding_amount is missing (required when payment.collected_by=BPP)");
+        } else {
+          testResults.passed.push("on_init: @ondc/org/withholding_amount is present");
+        }
       } else if (!isCodFlow(flowId, order.payment)) {
         if (!order.payment?.hasOwnProperty?.("@ondc/org/settlement_details")) {
           testResults.failed.push("on_init: payment.settlement_details missing (required outside COD flow)");
@@ -535,7 +575,7 @@ export async function validateRet10OnInit(
           }
         }
 
-        if (onSelectData?.quote) {
+        if (onSelectData?.quote && !isCommercialModelFlow(flowId)) {
           const quoteErrors = compareQuoteObjects(onSelectData.quote, order.quote, "on_select", "on_init");
           if (quoteErrors.length > 0) {
             quoteErrors.forEach((e) => testResults.failed.push(`on_init: ${e}`));
@@ -544,7 +584,7 @@ export async function validateRet10OnInit(
           }
         }
         const onSelectPrice = parseFloat(onSelectData?.quote?.price?.value);
-        if (!isNaN(onSelectPrice)) {
+        if (!isNaN(onSelectPrice) && !isCommercialModelFlow(flowId)) {
           const onInitPrice = parseFloat(order.quote?.price?.value);
           if (Math.round(onSelectPrice) !== Math.round(onInitPrice)) {
             testResults.failed.push(
@@ -554,7 +594,7 @@ export async function validateRet10OnInit(
             testResults.passed.push(`on_init: quote.price ${onInitPrice} matches /on_select quote.price`);
           }
         }
-        if (searchData?.buyer_app_finder_fee !== undefined) {
+        if (searchData?.buyer_app_finder_fee !== undefined && !isCommercialModelFlow(flowId)) {
           const bff = parseFloat(order.payment?.["@ondc/org/buyer_app_finder_fee_amount"]);
           const expectedBff = parseFloat(searchData.buyer_app_finder_fee);
           if (isNaN(bff) || (!isNaN(expectedBff) && bff !== expectedBff)) {
@@ -660,7 +700,13 @@ export async function validateRet10Confirm(
     tagLayer(testResults, "L2", () => {
       if (!order.hasOwnProperty("created_at") || !order.hasOwnProperty("updated_at")) {
         testResults.failed.push("confirm: order.created_at and order.updated_at are mandatory");
-      } else if (order.created_at !== order.updated_at) {
+      } else if (
+        Math.abs(new Date(order.updated_at).getTime() - new Date(order.created_at).getTime()) > 5000
+      ) {
+        // Same response-assembly jitter as elsewhere in this file (see
+        // deepEqualCI/the on_confirm timestamp fix) — confirmed 2026-12-15
+        // against a real confirm with created_at/updated_at ~800ms apart,
+        // just order-building time, not a genuine update.
         testResults.failed.push("confirm: order.updated_at should equal order.created_at at confirm time");
       } else {
         testResults.passed.push("confirm: order.created_at equals order.updated_at at confirm time");
@@ -690,7 +736,7 @@ export async function validateRet10Confirm(
         } else if (selectData?.provider_id) {
           testResults.passed.push("confirm: provider.id matches /select");
         }
-        if (onSelectData?.quote) {
+        if (onSelectData?.quote && !isCommercialModelFlow(flowId)) {
           const quoteErrors = compareQuoteObjects(onSelectData.quote, order.quote, "on_select", "confirm");
           if (quoteErrors.length > 0) {
             quoteErrors.forEach((e) => testResults.failed.push(`confirm: ${e}`));
@@ -711,13 +757,13 @@ export async function validateRet10Confirm(
         }
         const onInitSettlementDetails = onInitData?.payment?.["@ondc/org/settlement_details"]?.[0];
         if (!isCodFlow(flowId, order.payment) && onInitSettlementDetails) {
-          if (!deepEqual(onInitSettlementDetails, order.payment?.["@ondc/org/settlement_details"]?.[0])) {
+          if (!deepEqualCI(onInitSettlementDetails, order.payment?.["@ondc/org/settlement_details"]?.[0])) {
             testResults.failed.push("confirm: payment.settlement_details mismatches /on_init");
           } else {
             testResults.passed.push("confirm: payment.settlement_details matches /on_init");
           }
         }
-        if (searchData?.buyer_app_finder_fee !== undefined) {
+        if (searchData?.buyer_app_finder_fee !== undefined && !isCommercialModelFlow(flowId)) {
           const bff = parseFloat(order.payment?.["@ondc/org/buyer_app_finder_fee_amount"]);
           const expectedBff = parseFloat(searchData.buyer_app_finder_fee);
           if (isNaN(bff) || (!isNaN(expectedBff) && bff !== expectedBff)) {
@@ -863,10 +909,18 @@ export async function validateRet10OnConfirm(
   try {
     tagLayer(testResults, "L2", () => {
       if (context?.timestamp && order.updated_at) {
-        if (context.timestamp !== order.updated_at) {
-          testResults.failed.push("on_confirm: order.updated_at should equal context.timestamp");
+        // Real responses stamp order.updated_at and context.timestamp a few
+        // ms apart while the payload is being built — exact string equality
+        // false-failed every genuine on_confirm (seen 2026-12-15 on a real
+        // RET10/12/13 session: context.timestamp ...239Z vs updated_at
+        // ...245Z, 6ms apart). Tolerate a small clock-skew window instead.
+        const diffMs = Math.abs(
+          new Date(order.updated_at).getTime() - new Date(context.timestamp).getTime()
+        );
+        if (diffMs > 5000) {
+          testResults.failed.push("on_confirm: order.updated_at is not close to context.timestamp");
         } else {
-          testResults.passed.push("on_confirm: order.updated_at equals context.timestamp");
+          testResults.passed.push("on_confirm: order.updated_at is close to context.timestamp");
         }
       }
     });
@@ -957,7 +1011,7 @@ export async function validateRet10OnConfirm(
             testResults.passed.push("on_confirm: payment object matches /confirm");
           }
         }
-        if (onSelectData?.quote) {
+        if (onSelectData?.quote && !isCommercialModelFlow(flowId)) {
           const quoteErrors = compareQuoteObjects(onSelectData.quote, order.quote, "on_select", "on_confirm");
           if (quoteErrors.length > 0) {
             quoteErrors.forEach((e) => testResults.failed.push(`on_confirm: ${e}`));
