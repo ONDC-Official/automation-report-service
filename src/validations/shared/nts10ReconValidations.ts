@@ -426,7 +426,7 @@ function checkOrderAndSettlementIdentity(order: any, source: any, label: string,
   }
 }
 
-/** Values equal the earlier call and there is no diff_value (the agreed state). */
+/** Values equal the earlier call (the agreed state). */
 function checkValuesEqualSource(s: any, src: any, i: number, label: string, result: TestResult) {
   for (const key of MONEY_FIELDS) {
     if (s?.[key]?.value !== src?.[key]?.value) {

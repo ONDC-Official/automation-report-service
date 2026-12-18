@@ -44,6 +44,31 @@ function checkAppIds(ctx: any, orders: any[], result: TestResult) {
   }
 }
 
+const URI = /^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]+$/i;
+
+/**
+ * Context parties: bap_id / bpp_id are different, non-trivial ids and bap_uri / bpp_uri are full URLs
+ * (catches a truncated value such as "h" when only the first character of a string was copied).
+ */
+function checkContextParties(ctx: any, result: TestResult) {
+  for (const k of ["bap_id", "bpp_id"]) {
+    if (ctx?.[k] === undefined) continue;
+    ok(result, typeof ctx[k] === "string" && ctx[k].includes("."), `context.${k} is a valid subscriber id`, `context.${k} "${ctx[k]}" is not a valid subscriber id`);
+  }
+  for (const k of ["bap_uri", "bpp_uri"]) {
+    if (ctx?.[k] === undefined) continue;
+    ok(result, typeof ctx[k] === "string" && URI.test(ctx[k]), `context.${k} is a valid URL`, `context.${k} "${ctx[k]}" is not a valid URL`);
+  }
+}
+
+/** Both calls of a transaction must carry the same parties (bap/bpp ids and URIs) as the earlier call. */
+function checkSameParties(ctx: any, source: any, label: string, result: TestResult) {
+  for (const k of ["bap_id", "bpp_id", "bap_uri", "bpp_uri"]) {
+    if (ctx?.[k] === undefined || source?.[k] === undefined) continue;
+    ok(result, ctx[k] === source[k], `context.${k} matches the ${label}`, `context.${k} "${ctx[k]}" does not match the ${label} "${source[k]}"`);
+  }
+}
+
 function checkTimestampAfter(ctx: any, source: any, label: string, result: TestResult) {
   const current = Date.parse(ctx?.timestamp);
   const previous = Date.parse(source?.timestamp);
@@ -63,9 +88,11 @@ function checkCreatedBeforeUpdated(orders: any[], result: TestResult) {
 /** receiver_recon: updated_at >= created_at; app ids; plus the cross-call rules below. */
 export function validateReceiverRecon(ctx: any, message: any, prevOnRecon: any, prevRecon: any, result: TestResult) {
   const orders = ordersOf(message);
+  checkContextParties(ctx, result);
   checkCreatedBeforeUpdated(orders, result);
   checkAppIds(ctx, orders, result);
 
+  if (prevOnRecon?.bap_id !== undefined) checkSameParties(ctx, prevOnRecon, "previous on_receiver_recon", result);
   const reported = savedOrders(prevOnRecon)[0];
   const order = orders[0];
   if (!reported || !order) return;
@@ -134,6 +161,7 @@ export function validateOnReceiverRecon(
   ctx: any, message: any, flowId: string, reconData: any, prevOnRecon: any, result: TestResult
 ) {
   const orders = ordersOf(message);
+  checkContextParties(ctx, result);
   checkAppIds(ctx, orders, result);
 
   // Deviation details required per order
@@ -170,9 +198,10 @@ export function validateOnReceiverRecon(
   }
 
   checkTimestampAfter(ctx, reconData, "receiver_recon it responds to", result);
+  checkSameParties(ctx, reconData, "receiver_recon it responds to", result);
 
   // A confirmation follows a reported deviation / missing order: previous on_receiver_recon exists
-  const isFinalConfirmation = flowId === PAID_IN_FULL || Boolean(savedOrders(prevOnRecon).length);
+  const isFinalConfirmation = flowId === PAID_IN_FULL || flowId === `${PAID_IN_FULL}_Reverse` || Boolean(savedOrders(prevOnRecon).length);
   const reconFor = (o: any) =>
     o?.id !== undefined
       ? recon.find((r: any) => r.id === o.id)
