@@ -1,0 +1,2791 @@
+{
+  "GCR_S01_GENERIC_FULL_CATALOG": {
+    "transactionId": "d8416f4a-a334-4167-b9cc-80ae0c6e03c3",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "4485a50e-1cab-46d4-bda0-2b34dba22561",
+                "timestamp": "2026-12-09T07:14:52.452Z",
+                "transaction_id": "d8416f4a-a334-4167-b9cc-80ae0c6e03c3",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "4485a50e-1cab-46d4-bda0-2b34dba22561",
+                "timestamp": "2026-12-09T07:14:53.152Z",
+                "transaction_id": "d8416f4a-a334-4167-b9cc-80ae0c6e03c3",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S02_BUYER_SPECIFIC_CATALOG": {
+    "transactionId": "d7fcf994-6137-4faa-bedb-07126e277d6d",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "153c5a7a-47d3-4576-a85f-bc3b484c356f",
+                "timestamp": "2026-12-09T07:14:53.933Z",
+                "transaction_id": "d7fcf994-6137-4faa-bedb-07126e277d6d",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "153c5a7a-47d3-4576-a85f-bc3b484c356f",
+                "timestamp": "2026-12-09T07:14:54.635Z",
+                "transaction_id": "d7fcf994-6137-4faa-bedb-07126e277d6d",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_buyer_specific",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-test-buyer.localhost:4705",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "153c5a7a-47d3-4576-a85f-bc3b484c356f",
+                "timestamp": "2026-12-09T07:14:55.374Z",
+                "transaction_id": "d7fcf994-6137-4faa-bedb-07126e277d6d",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S03_ON_DEMAND_PULL": {
+    "transactionId": "add92537-2a9c-4720-a625-ffc1bfa32117",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "a68baccf-905b-45cd-be41-f0b0e8d4c804",
+                "timestamp": "2026-12-09T07:14:56.110Z",
+                "transaction_id": "add92537-2a9c-4720-a625-ffc1bfa32117",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "a68baccf-905b-45cd-be41-f0b0e8d4c804",
+                "timestamp": "2026-12-09T07:14:56.823Z",
+                "transaction_id": "add92537-2a9c-4720-a625-ffc1bfa32117",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S04_INCREMENTAL_SUBSCRIPTION": {
+    "transactionId": "748546dd-1114-4108-8b52-fac9c5fd6aa7",
+    "steps": [
+      {
+        "actionId": "search_inc",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "d9a71ceb-fb98-4338-baf2-d39772dd2b68",
+                "timestamp": "2026-12-09T07:14:57.577Z",
+                "transaction_id": "748546dd-1114-4108-8b52-fac9c5fd6aa7",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_inc",
+                      "list": [
+                        {
+                          "code": "mode",
+                          "value": "start"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S05_INCREMENTAL_UPDATE": {
+    "transactionId": "9d6a992d-c170-4ee1-8ff0-11a68f99ab20",
+    "steps": [
+      {
+        "actionId": "search_inc",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "2d5e6641-72db-4540-ae3f-304d31f15e6f",
+                "timestamp": "2026-12-09T07:14:58.285Z",
+                "transaction_id": "9d6a992d-c170-4ee1-8ff0-11a68f99ab20",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_inc",
+                      "list": [
+                        {
+                          "code": "mode",
+                          "value": "start"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_inc",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "2d5e6641-72db-4540-ae3f-304d31f15e6f",
+                "timestamp": "2026-12-09T07:14:58.989Z",
+                "transaction_id": "9d6a992d-c170-4ee1-8ff0-11a68f99ab20",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I1-NEW"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S06_INCREMENTAL_NEW_PROVIDER": {
+    "transactionId": "d5092cce-cc2b-4772-80e7-d420dd5bfead",
+    "steps": [
+      {
+        "actionId": "search_inc",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "96822896-5503-4696-9186-b26e35de7c8c",
+                "timestamp": "2026-12-09T07:14:59.731Z",
+                "transaction_id": "d5092cce-cc2b-4772-80e7-d420dd5bfead",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_inc",
+                      "list": [
+                        {
+                          "code": "mode",
+                          "value": "start"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_inc_new_provider",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "96822896-5503-4696-9186-b26e35de7c8c",
+                "timestamp": "2026-12-09T07:15:00.432Z",
+                "transaction_id": "d5092cce-cc2b-4772-80e7-d420dd5bfead",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P3",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S07_NACK_AND_RESEND": {
+    "transactionId": "faa030d0-bc9d-460b-9df8-819a3a4df40c",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "fc9f5e30-709e-40dd-954a-59405aaf19c9",
+                "timestamp": "2026-12-09T07:15:01.188Z",
+                "transaction_id": "faa030d0-bc9d-460b-9df8-819a3a4df40c",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_invalid",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "fc9f5e30-709e-40dd-954a-59405aaf19c9",
+                "timestamp": "2026-12-09T07:15:01.888Z",
+                "transaction_id": "faa030d0-bc9d-460b-9df8-819a3a4df40c",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "error": {
+                  "code": "Bad Request",
+                  "message": "#### **PROVIDERS_DESCRIPTOR_NAME**\n\n- $.message.catalog['bpp/providers'][*].descriptor.name must be present in the paylo"
+                },
+                "message": {
+                  "ack": {
+                    "status": "NACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "fc9f5e30-709e-40dd-954a-59405aaf19c9",
+                "timestamp": "2026-12-09T07:15:02.615Z",
+                "transaction_id": "faa030d0-bc9d-460b-9df8-819a3a4df40c",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S08_REJECTION_FROM_GCR": {
+    "transactionId": "ef289c9b-52ee-4c22-88b0-212c09eed700",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "486c117a-41ea-4911-8e34-9e10d3103a08",
+                "timestamp": "2026-12-09T07:15:03.357Z",
+                "transaction_id": "ef289c9b-52ee-4c22-88b0-212c09eed700",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "486c117a-41ea-4911-8e34-9e10d3103a08",
+                "timestamp": "2026-12-09T07:15:04.057Z",
+                "transaction_id": "ef289c9b-52ee-4c22-88b0-212c09eed700",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "catalog_rejection",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "catalog_rejection",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "491ec973-c8b6-43fc-a2a4-6222104968d6",
+                "timestamp": "2026-12-09T07:15:04.093Z",
+                "transaction_id": "ef289c9b-52ee-4c22-88b0-212c09eed700",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "errors": [
+                  {
+                    "code": "90003",
+                    "message": "Provider rejected by GCR catalogue checks",
+                    "path": "message.catalog.bpp/providers[?(@.id=='P1')]",
+                    "type": "PROVIDER-ERROR"
+                  }
+                ]
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_S09_REJECTION_FROM_BUYER": {
+    "transactionId": "03999fb0-2d46-4cd2-81c4-e4d5bf0d9e26",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "c3d03a14-8356-411a-b1c8-7908ab8e081f",
+                "timestamp": "2026-12-09T07:15:04.810Z",
+                "transaction_id": "03999fb0-2d46-4cd2-81c4-e4d5bf0d9e26",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "0",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "workbench.localhost",
+                "bap_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/buyer",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "c3d03a14-8356-411a-b1c8-7908ab8e081f",
+                "timestamp": "2026-12-09T07:15:05.519Z",
+                "transaction_id": "03999fb0-2d46-4cd2-81c4-e4d5bf0d9e26",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "catalog_rejection",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "catalog_rejection",
+                "bap_id": "gcr-test-buyer.localhost:4705",
+                "bap_uri": "https://gcr-test-buyer.localhost:4705",
+                "bpp_id": "gcr-stub-seller.localhost",
+                "bpp_uri": "http://host.docker.internal:5020/3bb01b3a",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "9d521cf9-108a-4bd5-a45c-c1f0aa4f7f8b",
+                "timestamp": "2026-12-09T07:15:05.542Z",
+                "transaction_id": "03999fb0-2d46-4cd2-81c4-e4d5bf0d9e26",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "errors": [
+                  {
+                    "code": "90003",
+                    "message": "Provider rejected by the buyer app",
+                    "path": "message.catalog.bpp/providers[?(@.id=='P1')]",
+                    "type": "PROVIDER-ERROR"
+                  }
+                ]
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B01_FULL_CATALOG_SEARCH": {
+    "transactionId": "21e02bcb-9114-4601-9708-f7b0fdb85224",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "0c0db3df-32cb-4a9c-b0d8-b8d556bcabce",
+                "timestamp": "2026-12-09T07:15:08.728Z",
+                "transaction_id": "21e02bcb-9114-4601-9708-f7b0fdb85224",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_index",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "0c0db3df-32cb-4a9c-b0d8-b8d556bcabce",
+                "timestamp": "2026-12-09T07:15:08.788Z",
+                "transaction_id": "21e02bcb-9114-4601-9708-f7b0fdb85224",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1"
+                    },
+                    {
+                      "id": "P2"
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_page_1",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "5d837e23-fef9-4004-866a-13e8aab40d9d",
+                "timestamp": "2026-12-09T07:15:09.510Z",
+                "transaction_id": "21e02bcb-9114-4601-9708-f7b0fdb85224",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_page_2",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "1c938b53-342d-4ec3-bb95-a44256e31814",
+                "timestamp": "2026-12-09T07:15:10.226Z",
+                "transaction_id": "21e02bcb-9114-4601-9708-f7b0fdb85224",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P2",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B02_INCREMENTAL_SUBSCRIPTION": {
+    "transactionId": "7835b8a4-20e9-4832-a00f-f4fd618f1232",
+    "steps": [
+      {
+        "actionId": "search_inc",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "de60227e-6f86-4a16-8f65-972ac2ba049d",
+                "timestamp": "2026-12-09T07:15:11.654Z",
+                "transaction_id": "7835b8a4-20e9-4832-a00f-f4fd618f1232",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_inc",
+                      "list": [
+                        {
+                          "code": "mode",
+                          "value": "start"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B03_INCREMENTAL_UPDATE": {
+    "transactionId": "ba1bc0a2-1ef5-4418-a893-ac135739e53a",
+    "steps": [
+      {
+        "actionId": "search_inc",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "a57a5a36-3dd9-46fe-ad35-e83b5fda3b73",
+                "timestamp": "2026-12-09T07:15:13.114Z",
+                "transaction_id": "ba1bc0a2-1ef5-4418-a893-ac135739e53a",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_inc",
+                      "list": [
+                        {
+                          "code": "mode",
+                          "value": "start"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_inc",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "*",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "5c4749e9-d2ab-4486-bd5d-d9c18fdd1aa6",
+                "timestamp": "2026-12-09T07:15:13.855Z",
+                "transaction_id": "ba1bc0a2-1ef5-4418-a893-ac135739e53a",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I1-NEW"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B04_REJECTION_PROVIDER_ERROR": {
+    "transactionId": "f0090f04-3cf8-433d-8911-246ebc33354e",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "d25bdd42-1aad-490d-9b4b-b04b04d89f3e",
+                "timestamp": "2026-12-09T07:15:15.286Z",
+                "transaction_id": "f0090f04-3cf8-433d-8911-246ebc33354e",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "d25bdd42-1aad-490d-9b4b-b04b04d89f3e",
+                "timestamp": "2026-12-09T07:15:15.317Z",
+                "transaction_id": "f0090f04-3cf8-433d-8911-246ebc33354e",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "P2",
+                      "locations": [],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "catalog_rejection",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "catalog_rejection",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "a7eb70e7-c926-4e7c-a82c-dcd6c247928f",
+                "timestamp": "2026-12-09T07:15:16.030Z",
+                "transaction_id": "f0090f04-3cf8-433d-8911-246ebc33354e",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "errors": [
+                  {
+                    "code": "90003",
+                    "message": "Provider has no locations",
+                    "path": "message.catalog.bpp/providers[?(@.id=='P2')]",
+                    "type": "PROVIDER-ERROR"
+                  }
+                ]
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B06_CATALOG_FULL_TAG": {
+    "transactionId": "f895c592-af9b-40d2-8280-2e0c08b7f288",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "12edb8f7-b17b-4f16-b4d0-d0918bb76b8a",
+                "timestamp": "2026-12-09T07:15:19.674Z",
+                "transaction_id": "f895c592-af9b-40d2-8280-2e0c08b7f288",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_full",
+                      "list": [
+                        {
+                          "code": "auto",
+                          "value": "false"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B07_INDEX_AUTO_FALSE": {
+    "transactionId": "a70e87ec-ea2a-4e15-bf4e-3c8de81db586",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "8cd0abeb-791a-4ca9-b0b7-5cec9a328bd9",
+                "timestamp": "2026-12-09T07:15:21.127Z",
+                "transaction_id": "a70e87ec-ea2a-4e15-bf4e-3c8de81db586",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_full",
+                      "list": [
+                        {
+                          "code": "auto",
+                          "value": "false"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_index",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "8cd0abeb-791a-4ca9-b0b7-5cec9a328bd9",
+                "timestamp": "2026-12-09T07:15:21.158Z",
+                "transaction_id": "a70e87ec-ea2a-4e15-bf4e-3c8de81db586",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1"
+                    },
+                    {
+                      "id": "P2"
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B08A_PAGES_AUTO_TRUE": {
+    "transactionId": "badd65f1-26f4-45a6-8f59-3cf7da4e1b3c",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "bf5b4aa4-ed86-4a07-85a5-8b2c1ecafc7f",
+                "timestamp": "2026-12-09T07:15:22.586Z",
+                "transaction_id": "badd65f1-26f4-45a6-8f59-3cf7da4e1b3c",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_full",
+                      "list": [
+                        {
+                          "code": "auto",
+                          "value": "true"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_index",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "bf5b4aa4-ed86-4a07-85a5-8b2c1ecafc7f",
+                "timestamp": "2026-12-09T07:15:22.614Z",
+                "transaction_id": "badd65f1-26f4-45a6-8f59-3cf7da4e1b3c",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1"
+                    },
+                    {
+                      "id": "P2"
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_page_1",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "5021fd1a-25c8-4dd8-960e-85d2dbd42834",
+                "timestamp": "2026-12-09T07:15:23.322Z",
+                "transaction_id": "badd65f1-26f4-45a6-8f59-3cf7da4e1b3c",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_page_2",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "workbench.localhost",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "b3d9d300-28fc-4f3f-89cc-816708a9a716",
+                "timestamp": "2026-12-09T07:15:24.037Z",
+                "transaction_id": "badd65f1-26f4-45a6-8f59-3cf7da4e1b3c",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P2",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B08B_PROVIDER_PULL": {
+    "transactionId": "5c8f9ff9-3c5e-4a8b-b29d-a7cebea637b4",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "localhost:4705",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "3ff7a0f4-3a6e-47e4-8465-01157871b033",
+                "timestamp": "2026-12-09T07:15:25.461Z",
+                "transaction_id": "5c8f9ff9-3c5e-4a8b-b29d-a7cebea637b4",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "provider": {
+                    "id": "P1"
+                  }
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "localhost:4705",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "3ff7a0f4-3a6e-47e4-8465-01157871b033",
+                "timestamp": "2026-12-09T07:15:25.490Z",
+                "transaction_id": "5c8f9ff9-3c5e-4a8b-b29d-a7cebea637b4",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B09_SELLER_PULL": {
+    "transactionId": "7c7ad920-6fc9-40f9-9f4d-7b0d307f1f23",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "localhost:4705",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "51561769-6020-4f4d-9d51-815a6636477a",
+                "timestamp": "2026-12-09T07:15:26.923Z",
+                "transaction_id": "7c7ad920-6fc9-40f9-9f4d-7b0d307f1f23",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "catalog_full",
+                      "list": [
+                        {
+                          "code": "auto",
+                          "value": "true"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_index",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "localhost:4705",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "51561769-6020-4f4d-9d51-815a6636477a",
+                "timestamp": "2026-12-09T07:15:26.946Z",
+                "transaction_id": "7c7ad920-6fc9-40f9-9f4d-7b0d307f1f23",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1"
+                    },
+                    {
+                      "id": "P2"
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_page_1",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "localhost:4705",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "b6201dfc-6fa0-4eb2-93b3-f53b98a440b3",
+                "timestamp": "2026-12-09T07:15:27.662Z",
+                "transaction_id": "7c7ad920-6fc9-40f9-9f4d-7b0d307f1f23",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P1",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "actionId": "on_search_page_2",
+        "owner": "BPP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "on_search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "bpp_id": "localhost:4705",
+                "bpp_uri": "http://workbench.localhost/api-service/ONDC:RET10/1.2.5/seller",
+                "city": "std:080",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "960c20d6-893e-4ca2-95ce-bc38a45af8fb",
+                "timestamp": "2026-12-09T07:15:28.370Z",
+                "transaction_id": "7c7ad920-6fc9-40f9-9f4d-7b0d307f1f23",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "catalog": {
+                  "bpp/providers": [
+                    {
+                      "id": "P2",
+                      "locations": [
+                        {
+                          "id": "L1"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "I1"
+                        },
+                        {
+                          "id": "I2"
+                        },
+                        {
+                          "id": "I3"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "GCR_B10_FEATURE_DISCOVERY": {
+    "transactionId": "95f775bd-69c6-4099-a24f-9f5df7c54752",
+    "steps": [
+      {
+        "actionId": "search",
+        "owner": "BAP",
+        "status": "COMPLETE",
+        "payloads": [
+          {
+            "request": {
+              "context": {
+                "action": "search",
+                "bap_id": "gcr-stub-buyer.localhost",
+                "bap_uri": "http://host.docker.internal:5021/ef029668",
+                "core_version": "1.2.5",
+                "country": "IND",
+                "domain": "ONDC:RET10",
+                "message_id": "7720566e-a700-4261-a699-73accc782cf4",
+                "timestamp": "2026-12-09T07:15:29.793Z",
+                "transaction_id": "95f775bd-69c6-4099-a24f-9f5df7c54752",
+                "ttl": "PT30S"
+              },
+              "message": {
+                "intent": {
+                  "payment": {
+                    "@ondc/org/buyer_app_finder_fee_amount": "3",
+                    "@ondc/org/buyer_app_finder_fee_type": "percent"
+                  },
+                  "tags": [
+                    {
+                      "code": "bap_features",
+                      "list": [
+                        {
+                          "code": "003",
+                          "value": "yes"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "response": {
+              "response": {
+                "message": {
+                  "ack": {
+                    "status": "ACK"
+                  },
+                  "tags": [
+                    {
+                      "code": "bpps_notified",
+                      "list": [
+                        {
+                          "code": "bpp_id",
+                          "value": "workbench.localhost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "authorization": [
+                "Signature keyId=\"x\""
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
