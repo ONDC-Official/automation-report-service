@@ -107,6 +107,21 @@ describe("GCR checks catch what the sheet asks for", () => {
     expect(result.failed.join()).toContain("was not in the S1 catalogue");
   });
 
+  it("orders timestamps as instants, whatever their precision or offset", () => {
+    // as text, "10:00:10.500Z" sorts before "10:00:10Z"
+    const s7 = evaluateWith("S07", (run) => {
+      request(run, "on_search_invalid").context.timestamp = "2026-12-09T10:00:10Z";
+      request(run, "on_search").context.timestamp = "2026-12-09T10:00:10.500Z";
+    });
+    expect(s7.failed.join()).not.toContain("follows the rejected one");
+    // 15:30+05:30 is 10:00Z, before 10:00:05Z
+    const s2 = evaluateWith("S02", (run) => {
+      request(run, "on_search").context.timestamp = "2026-12-09T15:30:00+05:30";
+      request(run, "on_search_buyer_specific").context.timestamp = "2026-12-09T10:00:05Z";
+    });
+    expect(s2.failed.join()).not.toContain("comes after the generic one");
+  });
+
   it("S7: the invalid on_search must have been NACKed", () => {
     const result = evaluateWith("S07", (run) => {
       run.steps[1].payloads[0].response = { response: { message: { ack: { status: "ACK" } } } };
@@ -179,6 +194,8 @@ describe("verdict and report", () => {
       "COMPLIANT"
     );
     expect(verdictOf([])).toBe("NOT_COMPLIANT");
+    // no mandatory case: nothing shows the app is compliant
+    expect(verdictOf(partial.cases.map((c) => ({ ...c, mandatory: false })))).toBe("NOT_COMPLIANT");
   });
 
   it("reads the participant's ID from its calls", () => {

@@ -15,9 +15,10 @@ export async function evaluateGcrController(req: Request, res: Response): Promis
     !sessionId ||
     (role !== "seller" && role !== "buyer") ||
     !gcrSubscriberId ||
+    !testBuyerId ||
     !Array.isArray(cases)
   ) {
-    apiResponse.badRequest(res, "sessionId, role, gcrSubscriberId and cases are required");
+    apiResponse.badRequest(res, "sessionId, role, gcrSubscriberId, testBuyerId and cases are required");
     return;
   }
   try {

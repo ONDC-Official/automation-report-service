@@ -33,6 +33,13 @@ const nackReason = (payload: GcrPayload) => {
 const providersOf = (payload?: GcrPayload): any[] =>
   payload?.request?.message?.catalog?.["bpp/providers"] ?? [];
 
+/** Whether timestamp a is earlier than b, compared as instants (precision and offsets may differ). */
+const isEarlier = (a?: string, b?: string) => {
+  const ta = Date.parse(a ?? "");
+  const tb = Date.parse(b ?? "");
+  return Number.isFinite(ta) && Number.isFinite(tb) && ta < tb;
+};
+
 const providerIds = (payload?: GcrPayload): string[] =>
   providersOf(payload).map((p) => p?.id).filter(Boolean);
 
@@ -177,7 +184,7 @@ const CASE_CHECKS: Record<string, (c: Checks) => void> = {
     const buyer = c.payload(specific)?.request?.context?.timestamp;
     c.add(
       "The buyer-specific catalogue comes after the generic one",
-      Boolean(generic && buyer && generic < buyer),
+      isEarlier(generic, buyer),
       `generic at ${generic ?? "-"}, buyer-specific at ${buyer ?? "-"}`
     );
   },
@@ -232,7 +239,7 @@ const CASE_CHECKS: Record<string, (c: Checks) => void> = {
     const valid = c.payload("on_search")?.request?.context?.timestamp;
     c.add(
       "The valid on_search follows the rejected one",
-      Boolean(invalid && valid && invalid < valid),
+      isEarlier(invalid, valid),
       `rejected at ${invalid ?? "-"}, valid at ${valid ?? "-"}`
     );
   },
@@ -316,8 +323,10 @@ export const evaluateCase = (input: GcrCaseInput, ctx: GcrContext): GcrCaseResul
   };
 };
 
-/** Compliant when every mandatory case passed. */
-export const verdictOf = (cases: GcrCaseResult[]) =>
-  cases.length > 0 && cases.filter((c) => c.mandatory).every((c) => c.status === "PASS")
+/** Compliant when there is at least one mandatory case and every mandatory case passed. */
+export const verdictOf = (cases: GcrCaseResult[]) => {
+  const mandatory = cases.filter((c) => c.mandatory);
+  return mandatory.length > 0 && mandatory.every((c) => c.status === "PASS")
     ? ("COMPLIANT" as const)
     : ("NOT_COMPLIANT" as const);
+};
