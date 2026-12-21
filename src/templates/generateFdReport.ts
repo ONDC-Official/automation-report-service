@@ -11,6 +11,11 @@ import { FdFlowVerdict, FdJudgedFinding, JUDGE_RULES } from "../fd/judge";
 import { CERTIFICATION_RULES } from "../fd/plan";
 import { SLA_RULES } from "../fd/sla";
 
+/** FD's party names for the engine's role constants. */
+function fdRoleLabel(role: string): string {
+  return role === "DEPOSIT_ISSUER" ? "Deposit Issuer" : role === "INVESTOR_APP" ? "Investor App" : role;
+}
+
 function esc(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -284,7 +289,8 @@ export function generateFdHTMLReport(report: FdReport): { html: string; flowResu
   const facts = [
     `Session ID: <strong>${esc(report.sessionId)}</strong>`,
     `${esc(report.domain)} ${esc(report.version)}`,
-    report.npRole ? `NP under test: <strong>${esc(report.npRole)}</strong> (npType ${esc(report.npType ?? "")}); the workbench played ${esc(report.workbenchRole ?? "")}` : "",
+    // FD names the parties Investor App / Deposit Issuer; the Beckn npType (BAP/BPP) is not shown.
+    report.npRole ? `Under test: <strong>${esc(fdRoleLabel(report.npRole))}</strong> · the workbench played ${esc(fdRoleLabel(report.workbenchRole ?? ""))}` : "",
     report.tableHash ? `route table <code>${esc(report.tableHash)}</code>` : "",
     report.contractVersion ? `@ondc/fd-contract ${esc(report.contractVersion)}` : "",
     `generated ${esc(report.generatedAt)}`,
