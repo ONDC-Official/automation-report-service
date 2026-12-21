@@ -74,7 +74,19 @@ function buildOnSelectPriceMap(priorOnSelect: any): { priceMap: Map<string, numb
   if (!Array.isArray(breakup)) return undefined;
   const priceMap = new Map<string, number>();
   for (const line of breakup) {
-    if (line?.["@ondc/org/item_id"] && line?.price?.value !== undefined) {
+    // Tax/packing/delivery/misc breakup lines also carry the item's
+    // @ondc/org/item_id (to tie that charge to the item), but with their
+    // own component value, not the item's price. Confirmed 2026-12-21
+    // against a real on_select: I1 has an "item" line (price 269) and a
+    // separate "tax" line (price 13.45, item_id I1 too) — without this
+    // filter, the tax line's value overwrote the item price in this map,
+    // so /on_cancel's quote_trail check compared against the tax amount
+    // instead of the item price (GitHub automation-framework#1610).
+    if (
+      line?.["@ondc/org/item_id"] &&
+      line?.price?.value !== undefined &&
+      line?.["@ondc/org/title_type"] === "item"
+    ) {
       priceMap.set(line["@ondc/org/item_id"], Number(line.price.value));
     }
   }

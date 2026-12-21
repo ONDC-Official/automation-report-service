@@ -152,12 +152,27 @@ function compareQuoteObjects(obj1: any, obj2: any, api1: string, api2: string): 
     errors.push(`Root level quote properties mismatch between ${api1} and ${api2}`);
     return errors;
   }
+  // When on_select offers multiple fulfillment options (Multi-Option
+  // Fulfillment), it quotes a delivery/packing/misc breakup line per
+  // option; once the buyer picks one at /init, every other option's lines
+  // are legitimately dropped from the quote, not just changed. Confirmed
+  // 2026-12-21 against a real Buyer_Delivery_Flow payload (GitHub
+  // automation-framework#1610): on_select quoted F1/F2/F3's delivery+
+  // packing lines, on_init kept only the chosen F3's — F1/F2 were
+  // flagged as "Mismatch" simply for having no counterpart, which is the
+  // expected outcome of narrowing down to one option, not a real mismatch.
+  // Catalog item/tax/discount/offer lines aren't fulfillment-option-keyed
+  // and must still match on both sides.
+  const FULFILLMENT_KEYED_TITLE_TYPES = ["delivery", "packing", "misc"];
   (obj1.breakup || []).forEach((item1: any) => {
     const matchingItem = (obj2.breakup || []).find(
       (item2: any) =>
         item1["@ondc/org/item_id"] === item2["@ondc/org/item_id"] &&
         item1["@ondc/org/title_type"] === item2["@ondc/org/title_type"]
     );
+    if (!matchingItem && FULFILLMENT_KEYED_TITLE_TYPES.includes(item1["@ondc/org/title_type"])) {
+      return;
+    }
     if (!matchingItem || !deepEqual(stripVolatileBreakupFields(item1), stripVolatileBreakupFields(matchingItem))) {
       errors.push(
         `Mismatch found for item with item_id ${item1["@ondc/org/item_id"]} while comparing quote object of ${api1} and ${api2}`
@@ -165,6 +180,34 @@ function compareQuoteObjects(obj1: any, obj2: any, api1: string, api2: string): 
     }
   });
   return errors;
+}
+
+/**
+ * The total quote.price /on_select quoted, adjusted to drop any
+ * fulfillment-option breakup line (delivery/packing/misc, keyed by
+ * fulfillment id) for a fulfillment that isn't present in the later
+ * stage's order.fulfillments — i.e. an option /on_select offered but the
+ * buyer didn't pick. Mirrors compareQuoteObjects' own exemption above, so
+ * the scalar quote.price check and the line-by-line one agree. Falls back
+ * to the raw /on_select price when there's nothing to compute from.
+ */
+function expectedPriceAfterFulfillmentNarrowing(onSelectQuote: any, laterOrder: any): number {
+  const rawPrice = parseFloat(onSelectQuote?.price?.value);
+  if (!Array.isArray(onSelectQuote?.breakup)) return rawPrice;
+  const laterFulfillmentIds = new Set(
+    (laterOrder?.fulfillments || []).map((f: any) => f?.id).filter(Boolean)
+  );
+  const FULFILLMENT_KEYED_TITLE_TYPES = ["delivery", "packing", "misc"];
+  let total = 0;
+  for (const line of onSelectQuote.breakup) {
+    const titleType = line?.["@ondc/org/title_type"];
+    const itemId = line?.["@ondc/org/item_id"];
+    if (FULFILLMENT_KEYED_TITLE_TYPES.includes(titleType) && itemId && !laterFulfillmentIds.has(itemId)) {
+      continue;
+    }
+    total += Number(line?.price?.value) || 0;
+  }
+  return Number(total.toFixed(2));
 }
 
 function findGSTNumber(tags: any[], termToMatch: string): string | undefined {
@@ -586,7 +629,12 @@ export async function validateRet10OnInit(
         const onSelectPrice = parseFloat(onSelectData?.quote?.price?.value);
         if (!isNaN(onSelectPrice) && !isCommercialModelFlow(flowId)) {
           const onInitPrice = parseFloat(order.quote?.price?.value);
-          if (Math.round(onSelectPrice) !== Math.round(onInitPrice)) {
+          // Use the /on_select price adjusted for any fulfillment option(s)
+          // dropped once the buyer picked one at /init (Multi-Option
+          // Fulfillment) — falls back to the raw /on_select price when
+          // there's nothing to adjust. See expectedPriceAfterFulfillmentNarrowing.
+          const expectedPrice = expectedPriceAfterFulfillmentNarrowing(onSelectData?.quote, order);
+          if (Math.round(expectedPrice) !== Math.round(onInitPrice)) {
             testResults.failed.push(
               `on_init: quote.price ${onInitPrice} does not match /on_select quote.price ${onSelectPrice}`
             );

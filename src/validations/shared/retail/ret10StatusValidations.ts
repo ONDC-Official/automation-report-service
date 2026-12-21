@@ -428,8 +428,15 @@ async function checkQuoteTrailReconciliation(
   const onSelectData = await getActionData(sessionID, flowId, transactionId, "on_select");
   const selectPriceMap = new Map<string, number>();
   for (const line of onSelectData?.quote?.breakup || []) {
+    // Same item_id-shared-across-title_types issue fixed in
+    // ret10UpdateCancelTrackValidations.ts's buildOnSelectPriceMap — a
+    // "tax" breakup line also carries the item's @ondc/org/item_id, and
+    // without this filter it overwrote the "item" line's price in this map
+    // (GitHub automation-framework#1610).
     const itemId = line?.["@ondc/org/item_id"];
-    if (itemId) selectPriceMap.set(itemId, parseFloat(line?.price?.value));
+    if (itemId && line?.["@ondc/org/title_type"] === "item") {
+      selectPriceMap.set(itemId, parseFloat(line?.price?.value));
+    }
   }
   const itemIds = new Set<string>((onSelectData?.items || []).map((it: any) => it?.id).filter(Boolean));
 
@@ -639,7 +646,17 @@ async function checkRtoDelivered(
 
   // quote_trail reconciliation against /confirm's price and /on_select's
   // per-item quote, ported from checkQuoteTrailSum + checkQuoteTrail.
-  const trailFulfillments = rto ? [rto] : [];
+  //
+  // Must include every fulfillment carrying a quote_trail tag, not just
+  // the RTO one: a RTO_PLUS_PART_CANCELLATION flow deducts some items via
+  // an earlier Cancel fulfillment's own quote_trail (e.g. I1/C8) and the
+  // rest via the RTO fulfillment's quote_trail (e.g. I2 + delivery/
+  // packing) — /confirm's price only reconciles against the SUM of both.
+  // Confirmed 2026-12-21 against a real payload (GitHub
+  // automation-framework#1610): RTO-only summed to 315.45 against a
+  // confirm price of 634.65, a false failure; summing RTO + the sibling
+  // Cancel fulfillment's quote_trail (319.20) gives exactly 634.65.
+  const trailFulfillments = order?.fulfillments || [];
   await checkQuoteTrailReconciliation(
     sessionID,
     flowId,

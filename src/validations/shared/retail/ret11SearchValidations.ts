@@ -537,6 +537,32 @@ export async function validateRet11OnSearch(
         }
       });
 
+      // A catalog's `categories` lists every custom_group a provider
+      // defines, but any one combo item only uses a subset of them —
+      // reached by walking: "item"-type item -> its custom_group tag ->
+      // that group's default-selected "customization" item -> that
+      // item's own child tag -> the next group, and so on. A group that's
+      // never reached this way (e.g. it belongs to a different, unrelated
+      // combo in the same catalog) has no bearing on the item actually
+      // being validated, so it must be excluded, not checked against
+      // min/max with an untouched numberOfDefaults=0. Ported from
+      // log-validation-utility's onSearch.ts (combinedIds) — the original
+      // port here checked every group in `categories` unconditionally,
+      // causing exactly this false failure (GitHub
+      // automation-framework#1610: "customization group CG3 has fewer
+      // defaults (0) than its configured min (1)", CG3 belonging to a
+      // combo not in play for this item).
+      const reachableGroupIds = new Set<string>();
+      items.forEach((item: any) => {
+        const typeTag = item.tags?.find((tag: any) => tag.code === "type");
+        const typeValue = typeTag?.list?.find((l: any) => l.code === "type")?.value;
+        if (typeValue === "item") {
+          (item.tags || [])
+            .filter((tag: any) => tag.code === "custom_group")
+            .forEach((tag: any) => (tag.list || []).forEach((l: any) => l?.value && reachableGroupIds.add(l.value)));
+        }
+      });
+
       items.forEach((item: any) => {
         const typeTag = item.tags?.find((tag: any) => tag.code === "type");
         const typeValue = typeTag?.list?.find((l: any) => l.code === "type")?.value;
@@ -546,12 +572,18 @@ export async function validateRet11OnSearch(
           if (groupId && customGroupDetails[groupId]) {
             customGroupDetails[groupId].numberOfElements += 1;
             const defaultParent = parentTag.list.find((l: any) => l.code === "default" && l.value === "yes");
-            if (defaultParent) customGroupDetails[groupId].numberOfDefaults += 1;
+            if (defaultParent) {
+              customGroupDetails[groupId].numberOfDefaults += 1;
+              const childTag = item.tags.find((tag: any) => tag.code === "child");
+              (childTag?.list || []).forEach((l: any) => l?.value && reachableGroupIds.add(l.value));
+            }
           }
         }
       });
 
-      Object.entries(customGroupDetails).forEach(([id, group]) => {
+      Object.entries(customGroupDetails)
+        .filter(([id]) => reachableGroupIds.has(id))
+        .forEach(([id, group]) => {
         if (group.max > 0) {
           if (group.numberOfElements < group.max) {
             testResults.failed.push(
