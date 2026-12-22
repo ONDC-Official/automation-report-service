@@ -51,6 +51,9 @@ export async function validate(
         const igmResult = await runIgmAction(igmHandler, element, sessionID, flowId, action_id as string);
         testResults.passed.push(...(igmResult.passed || []));
         testResults.failed.push(...(igmResult.failed || []));
+        if (igmResult.response) {
+          testResults.response = igmResult.response;
+        }
         return testResults;
       }
 
