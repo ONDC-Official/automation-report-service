@@ -121,7 +121,7 @@ export const HEALTH_INSURANCE_FLOWS = [
   "Health_Insurance_Application(PRE-ORDER-Individual-With-ManualReview)_Offer_Update",
   "Health_Insurance_Application(PRE-ORDER-Individual-With-ManualReview)_Offer_Update_Rejected",
   "Health_Insurance_Application(Individual)_Offer_Update_Rejected",
-  "Health_Insurance_Application(PRE-ORDER-Individual-Without-PED) ",
+  "Health_Insurance_Application(PRE-ORDER-Individual-Without-PED)",
   "Health_Insurance_Application(Family)",
  "Health_Insurance_Application(Family)_With_IGM(v-1.0.0)",
   "Health_Insurance_Application(PRE-ORDER-Family)",
