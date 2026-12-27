@@ -42,6 +42,13 @@ export default async function OnInit(
     validatePramaanContext(context, "on_init", mode, result);
 
     const order = message?.order;
+    const error = (element?.jsonRequest as any)?.error;
+    // The error-response flow answers init with an error object instead of an order.
+    if (!order && flowId?.toLowerCase().includes("error_response") && error?.code && error?.message) {
+      addPass(result, `'on_init' returned error '${error.code}' as expected for this flow`);
+      await saveFromElement(element, sessionID, flowId, "jsonRequest");
+      return result;
+    }
     if (!order || typeof order !== "object") {
       addFail(result, "Verify the presence of 'message.order' object");
       await saveFromElement(element, sessionID, flowId, "jsonRequest");
@@ -91,7 +98,9 @@ export default async function OnInit(
     }
 
     // Billing
-    validateBilling(order.billing, mode, result);
+    if (order.billing || mode !== "INTERCITY") {
+      validateBilling(order.billing, mode, result);
+    }
 
     // Quote
     validateOrderQuote(
@@ -145,7 +154,7 @@ export default async function OnInit(
           }
         }
 
-        const bffTag = validateBuyerFinderFeesTag(pay.tags, pPath, result, true);
+        const bffTag = validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
         const effectiveBff = bffTag || savedBff?.tag;
         const expectedSettlement =
           quotePrice !== undefined && effectiveBff

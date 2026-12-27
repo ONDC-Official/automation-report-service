@@ -95,6 +95,7 @@ export default async function OnConfirm(
           validateFulfillmentStops(ful.stops, fPath, result, {
             requireLocationCode: true,
             requireAuthorization: true,
+            mode,
           });
         }
         if (ful.type === "TICKET") {
@@ -115,7 +116,9 @@ export default async function OnConfirm(
     }
 
     // Billing
-    validateBilling(order.billing, mode, result);
+    if (order.billing || mode !== "INTERCITY") {
+      validateBilling(order.billing, mode, result);
+    }
 
     // Quote
     validateOrderQuote(
@@ -168,7 +171,7 @@ export default async function OnConfirm(
             addFail(result, `'${pPath}.params.virtual_payment_address' should be a non-empty string`);
           }
         }
-        validateBuyerFinderFeesTag(pay.tags, pPath, result, true);
+        validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
         validateSettlementTermsTag(pay.tags, pPath, result, [
           "SETTLEMENT_WINDOW",
           "SETTLEMENT_BASIS",

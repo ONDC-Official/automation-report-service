@@ -76,7 +76,10 @@ export default async function OnCancel(
           `'message.order.cancellation.cancelled_by' is '${order.cancellation.cancelled_by}'`
         );
       }
-      if (!isNonEmptyString(order.cancellation.time?.timestamp)) {
+      // 'time' is sent either as a timestamp string or as { timestamp }.
+      const time = order.cancellation.time;
+      const cancelledAt = typeof time === "string" ? time : time?.timestamp;
+      if (!isNonEmptyString(cancelledAt) || Number.isNaN(Date.parse(cancelledAt))) {
         addFail(result, "'message.order.cancellation.time.timestamp' should be a valid timestamp");
       }
     }
@@ -135,7 +138,7 @@ export default async function OnCancel(
       order.payments.forEach((pay: any, pIdx: number) => {
         const pPath = `message.order.payments[${pIdx}]`;
         if (pay.tags) {
-          validateBuyerFinderFeesTag(pay.tags, pPath, result, true);
+          validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
           validateSettlementTermsTag(pay.tags, pPath, result, [
             "SETTLEMENT_WINDOW",
             "SETTLEMENT_BASIS",

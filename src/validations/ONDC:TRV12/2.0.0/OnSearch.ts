@@ -14,6 +14,17 @@ import {
 } from "./pramaanChecks";
 import { saveTrv12State } from "./trv12State";
 
+const SETTLEMENT_CODES = [
+  "SETTLEMENT_WINDOW",
+  "SETTLEMENT_BASIS",
+  "SETTLEMENT_TYPE",
+  "MANDATORY_ARBITRATION",
+  "COURT_JURISDICTION",
+  "DELAY_INTEREST",
+  "STATIC_TERMS",
+  "SETTLEMENT_AMOUNT",
+];
+
 export default async function OnSearch(
   element: Payload,
   sessionID: string,
@@ -154,7 +165,6 @@ export default async function OnSearch(
 
           validateFulfillmentStops(ful.stops, fPath, result, {
             requireLocationCode: true,
-            requireGps: mode === "INTERCITY" && ful.stops?.some((s: any) => s?.location?.gps !== undefined),
           });
 
           if (ful.vehicle) {
@@ -211,7 +221,12 @@ export default async function OnSearch(
           if (!item?.price || typeof item.price !== "object") {
             addFail(result, `'${iPath}.price' should be an object`);
           } else {
-            if (item.price.currency !== "INR") {
+            // Intercity seat listings quote a minimum/maximum range with no currency.
+            const isRangeWithoutCurrency =
+              mode === "INTERCITY" &&
+              item.price.currency === undefined &&
+              item.price.value === undefined;
+            if (!isRangeWithoutCurrency && item.price.currency !== "INR") {
               addFail(result, `'${iPath}.price.currency' should be 'INR', got '${item.price.currency}'`);
             }
             const hasPriceVal =
@@ -254,11 +269,20 @@ export default async function OnSearch(
           if (Array.isArray(pay.tags)) {
             const hasBff = pay.tags.some((t: any) => t?.descriptor?.code === "BUYER_FINDER_FEES");
             if (hasBff) {
-              validateBuyerFinderFeesTag(pay.tags, payPath, result, false);
+              validateBuyerFinderFeesTag(pay.tags, payPath, result, false, mode);
             }
             const hasSettlement = pay.tags.some((t: any) => t?.descriptor?.code === "SETTLEMENT_TERMS");
             if (hasSettlement) {
-              validateSettlementTermsTag(pay.tags, payPath, result, ["DELAY_INTEREST", "STATIC_TERMS"]);
+              let requiredCodes = ["DELAY_INTEREST", "STATIC_TERMS"];
+              if (mode === "INTERCITY") {
+                // Intercity accepts any of the settlement codes; check the ones that are sent.
+                const sent = pay.tags
+                  .find((t: any) => t?.descriptor?.code === "SETTLEMENT_TERMS")
+                  ?.list?.map((l: any) => l?.descriptor?.code)
+                  .filter((c: any) => SETTLEMENT_CODES.includes(c));
+                requiredCodes = sent?.length ? sent : ["STATIC_TERMS"];
+              }
+              validateSettlementTermsTag(pay.tags, payPath, result, requiredCodes);
             }
           }
         });

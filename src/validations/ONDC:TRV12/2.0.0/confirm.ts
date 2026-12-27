@@ -90,7 +90,7 @@ export default async function confirm(
       addPass(result, "'message.order.payments' is a non-empty array");
       order.payments.forEach((pay: any, pIdx: number) => {
         const pPath = `message.order.payments[${pIdx}]`;
-        if (!isNonEmptyString(pay.id)) {
+        if (!isNonEmptyString(pay.id) && mode !== "INTERCITY") {
           addFail(result, `'${pPath}.id' should be a non-empty string`);
         }
         if (!pay.collected_by || !["BAP", "BPP"].includes(pay.collected_by)) {
@@ -119,7 +119,7 @@ export default async function confirm(
           }
         }
 
-        const bffTag = validateBuyerFinderFeesTag(pay.tags, pPath, result, true);
+        const bffTag = validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
         const effectiveBff = bffTag || savedBff?.tag;
         const expectedSettlement =
           quotePrice !== undefined && effectiveBff

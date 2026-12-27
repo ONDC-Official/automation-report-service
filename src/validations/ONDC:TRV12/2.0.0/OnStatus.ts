@@ -78,6 +78,7 @@ export default async function OnStatus(
           validateFulfillmentStops(ful.stops, fPath, result, {
             requireLocationCode: true,
             requireAuthorization: true,
+            mode,
           });
         }
         if (ful.customer) {
@@ -103,7 +104,7 @@ export default async function OnStatus(
       order.payments.forEach((pay: any, pIdx: number) => {
         const pPath = `message.order.payments[${pIdx}]`;
         if (pay.tags) {
-          validateBuyerFinderFeesTag(pay.tags, pPath, result, true);
+          validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
           validateSettlementTermsTag(pay.tags, pPath, result, [
             "SETTLEMENT_WINDOW",
             "SETTLEMENT_BASIS",
