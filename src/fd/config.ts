@@ -45,20 +45,43 @@ export async function fetchFdRouteTableSource(domain: string, version: string): 
     }
   } else {
     const base = process.env.CONFIG_SERVICE_URL;
-    if (!base) throw new FdConfigError("no route table source: set CONFIG_SERVICE_URL or FD_ROUTE_TABLE");
-    try {
-      const res = await axios.get(`${base.replace(/\/$/, "")}/api-service/fdRoutes`, { params: { domain, version }, timeout: 10_000 });
-      value = (res.data as { data?: unknown })?.data;
-    } catch (e) {
-      const status = axios.isAxiosError(e) ? e.response?.status : undefined;
-      throw new FdConfigError(
-        `the config service has no route table for ${domain} ${version} (GET ${base}/api-service/fdRoutes → ${status ?? (e as Error).message})`
-      );
+    let missing: string | undefined;
+    if (!base) {
+      missing = "CONFIG_SERVICE_URL is not set";
+    } else {
+      try {
+        const res = await axios.get(`${base.replace(/\/$/, "")}/api-service/fdRoutes`, { params: { domain, version }, timeout: 10_000 });
+        value = (res.data as { data?: unknown })?.data;
+        if (!value) missing = "the config service returned an empty route table";
+      } catch (e) {
+        const status = axios.isAxiosError(e) ? e.response?.status : undefined;
+        missing = `GET ${base}/api-service/fdRoutes → ${status ?? (e as Error).message}`;
+      }
     }
-    if (!value) throw new FdConfigError(`the config service returned an empty route table for ${domain} ${version}`);
+    // No table of record: derive it from the FD spec, by the same rules the build uses.
+    if (missing) value = await routeTableFromSpec(domain, version, missing);
   }
   routeTableCache.set(key, { value, at: Date.now() });
   return value;
+}
+
+/**
+ * The route table derived from the FD spec (`FD_SPEC`), for when there is no `FD_ROUTE_TABLE`
+ * and the config service has none (its db drops `fdRoutes` until build-tools carries it).
+ */
+async function routeTableFromSpec(domain: string, version: string, why: string): Promise<unknown> {
+  let derive: (spec: string) => { domain: string; version: string };
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    derive = require("@ondc/fd-contract").deriveRouteTable;
+  } catch (e) {
+    throw new FdConfigError(`no route table for ${domain} ${version} (${why}) and @ondc/fd-contract cannot derive one: ${(e as Error).message}`);
+  }
+  const table = derive(await readFdSpecSource());
+  if (table.domain !== domain || table.version !== version) {
+    throw new FdConfigError(`no route table for ${domain} ${version} (${why}), and FD_SPEC is ${table.domain} ${table.version}`);
+  }
+  return table;
 }
 
 /** The FD OpenAPI document as text, from env `FD_SPEC` (read once). */
