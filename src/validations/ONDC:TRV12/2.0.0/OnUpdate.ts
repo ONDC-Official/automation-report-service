@@ -114,7 +114,7 @@ export default async function OnUpdate(
       order.payments.forEach((pay: any, pIdx: number) => {
         const pPath = `message.order.payments[${pIdx}]`;
         if (pay.tags) {
-          validateBuyerFinderFeesTag(pay.tags, pPath, result, true);
+          validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
           validateSettlementTermsTag(pay.tags, pPath, result, [
             "SETTLEMENT_WINDOW",
             "SETTLEMENT_BASIS",

@@ -102,6 +102,7 @@ export function calculateSettlementAmountMobility(
 
   let bffType = "";
   let bffValue = 0;
+  let inferredType = "";
 
   const list: any[] = buyerFinderFeeTag?.list || [];
   for (const item of list) {
@@ -111,8 +112,10 @@ export function calculateSettlementAmountMobility(
     } else if (code === "BUYER_FINDER_FEES_AMOUNT" || code === "BUYER_FINDER_FEES_PERCENTAGE") {
       const parsed = parseFloat(item.value);
       if (Number.isFinite(parsed)) bffValue = parsed;
+      inferredType = code === "BUYER_FINDER_FEES_AMOUNT" ? "amount" : "percent";
     }
   }
+  bffType = bffType || inferredType;
 
   let bffAmount = 0;
   if (bffType === "percent" || bffType === "percent-annualized") {
@@ -299,7 +302,8 @@ export function validateBuyerFinderFeesTag(
   tags: any[] | undefined,
   pathPrefix: string,
   result: TestResult,
-  requireDisplayFalse = false
+  requireDisplayFalse = false,
+  mode?: Trv12Mode
 ): any | undefined {
   if (!Array.isArray(tags)) {
     addFail(result, `'${pathPrefix}.tags' should be an array`);
@@ -322,7 +326,19 @@ export function validateBuyerFinderFeesTag(
   const bffTypeItem = Array.isArray(tag.list)
     ? tag.list.find((l: any) => l?.descriptor?.code === "BUYER_FINDER_FEES_TYPE")
     : undefined;
-  const bffType = bffTypeItem?.value;
+  let bffType = bffTypeItem?.value;
+  // Intercity specs identify the fee by its value code alone on order payments.
+  if (!bffTypeItem && mode === "INTERCITY" && Array.isArray(tag.list)) {
+    const codes = tag.list.map((l: any) => l?.descriptor?.code);
+    if (codes.includes("BUYER_FINDER_FEES_PERCENTAGE")) {
+      validateTagListCodes(tag, ["BUYER_FINDER_FEES_PERCENTAGE"], `${pathPrefix}.tags[${tagIdx}]`, result);
+      return tag;
+    }
+    if (codes.includes("BUYER_FINDER_FEES_AMOUNT")) {
+      validateTagListCodes(tag, ["BUYER_FINDER_FEES_AMOUNT"], `${pathPrefix}.tags[${tagIdx}]`, result);
+      return tag;
+    }
+  }
   if (!isNonEmptyString(bffType) || !["amount", "percent", "percent-annualized"].includes(bffType)) {
     addFail(
       result,
@@ -404,8 +420,8 @@ export function validateFulfillmentStops(
   result: TestResult,
   options?: {
     requireLocationCode?: boolean;
-    requireGps?: boolean;
     requireStopType?: boolean;
+    mode?: Trv12Mode;
     allowedStopTypes?: string[];
     requireTimeTimestamp?: boolean;
     requireAuthorization?: boolean;
@@ -441,10 +457,6 @@ export function validateFulfillmentStops(
       } else if (isNonEmptyString(stop.location?.descriptor?.code)) {
         addPass(result, `'${sPath}.location.descriptor.code' (${stop.location.descriptor.code}) is valid`);
       }
-
-      if (options?.requireGps && !isNonEmptyString(stop.location?.gps)) {
-        addFail(result, `'${sPath}.location.gps' should be a non-empty string`);
-      }
     }
 
     if (options?.requireTimeTimestamp && stop.type !== "INTERMEDIATE_STOP") {
@@ -455,8 +467,12 @@ export function validateFulfillmentStops(
 
     if (options?.requireAuthorization && stop.authorization) {
       const auth = stop.authorization;
-      if (!isNonEmptyString(auth.type) || !["OTP", "QR"].includes(auth.type)) {
-        addFail(result, `'${sPath}.authorization.type' should be 'OTP' or 'QR', got '${auth.type}'`);
+      const authTypes = options.mode === "INTERCITY" ? ["OTP", "QR", "PNR"] : ["OTP", "QR"];
+      if (!isNonEmptyString(auth.type) || !authTypes.includes(auth.type)) {
+        addFail(
+          result,
+          `'${sPath}.authorization.type' should be one of [${authTypes.join(", ")}], got '${auth.type}'`
+        );
       } else if (!isNonEmptyString(auth.token)) {
         addFail(result, `'${sPath}.authorization.token' should be a non-empty string`);
       } else {
@@ -554,6 +570,8 @@ export function validateOrderQuote(
   }
   addPass(result, "'message.order.quote.breakup' is a non-empty array");
 
+  const titles = options?.mode === "INTERCITY" ? [...allowedTitles, "SELLER_FEES"] : allowedTitles;
+
   let breakupSum = 0;
   quote.breakup.forEach((b: any, bIdx: number) => {
     const bPath = `message.order.quote.breakup[${bIdx}]`;
@@ -562,10 +580,10 @@ export function validateOrderQuote(
       return;
     }
 
-    if (!isNonEmptyString(b.title) || !allowedTitles.includes(b.title)) {
+    if (!isNonEmptyString(b.title) || !titles.includes(b.title)) {
       addFail(
         result,
-        `'${bPath}.title' should be one of [${allowedTitles.join(", ")}], got '${b.title}'`
+        `'${bPath}.title' should be one of [${titles.join(", ")}], got '${b.title}'`
       );
     } else {
       addPass(result, `'${bPath}.title' is '${b.title}'`);

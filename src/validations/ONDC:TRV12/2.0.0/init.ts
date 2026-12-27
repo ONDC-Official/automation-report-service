@@ -117,7 +117,7 @@ export default async function init(
           addFail(result, `'${pPath}.type' should be 'PRE-ORDER', 'ON-FULFILLMENT', or 'POST-FULFILLMENT'`);
         }
 
-        const bffTag = validateBuyerFinderFeesTag(pay.tags, pPath, result, true);
+        const bffTag = validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
         const effectiveBff = bffTag || savedBff?.tag;
         const expectedSettlement =
           quotePrice !== undefined && effectiveBff
