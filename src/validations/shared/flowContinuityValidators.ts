@@ -231,6 +231,28 @@ function checkQuoteIdConsistency(element: Payload, priorPayloadsInFlow: Payload[
 }
 
 /**
+ * The TRV12 Intercity contract sends some REFUND lines (tax, convenience fee) as positive amounts
+ * on on_cancel. A refund always reduces the total, so count every REFUND line as a deduction there.
+ */
+function refundsAsDeductions(element: Payload, quote: any): any {
+  const context = ctx(element);
+  const isIntercityCancel =
+    context?.domain === "ONDC:TRV12" &&
+    context?.action === "on_cancel" &&
+    ctxMessage(element)?.order?.fulfillments?.some((f: any) => f?.vehicle?.category === "BUS");
+  if (!isIntercityCancel || !Array.isArray(quote.breakup)) return quote;
+
+  return {
+    ...quote,
+    breakup: quote.breakup.map((line: any) =>
+      line?.title === "REFUND" && Number(line.price?.value) > 0
+        ? { ...line, price: { ...line.price, value: `-${line.price.value}` } }
+        : line
+    ),
+  };
+}
+
+/**
  * Quote arithmetic — reuses the existing validateQuote() from quoteValidations.ts rather than
  * re-implementing it, and runs universally whenever ANY payload in ANY domain carries a
  * message.order.quote (this is what makes it "common for all domains, not just FIS12").
@@ -245,7 +267,7 @@ function checkQuoteArithmetic(element: Payload): { passed: string[]; failed: str
   const quote = ctxMessage(element)?.order?.quote;
   if (!quote) return { passed: [], failed: [] };
   const local: TestResult = { response: {}, passed: [], failed: [] };
-  validateQuote(quote, local, { validateDecimalPlaces: false, validateTotalMatch: true, domain: ctx(element)?.domain });
+  validateQuote(refundsAsDeductions(element, quote), local, { validateDecimalPlaces: false, validateTotalMatch: true, domain: ctx(element)?.domain });
   // FIS12 Business Loan additionally follows the loan-quote formulas (total and net disbursed).
   if (ctx(element)?.domain === "ONDC:FIS12:BL") validateBLQuoteFormulas(quote, local);
   return { passed: local.passed, failed: local.failed };
