@@ -56,10 +56,12 @@ export default async function select(
       addPass(result, "'message.order.items' is a non-empty array");
       order.items.forEach((item: any, idx: number) => {
         const iPath = `message.order.items[${idx}]`;
-        if (!isNonEmptyString(item?.id)) {
+        // The airline contract may select an item by parent_item_id alone.
+        const itemId = item?.id || (mode === "AIRLINE" ? item?.parent_item_id : undefined);
+        if (!isNonEmptyString(itemId)) {
           addFail(result, `'${iPath}.id' should be a non-empty string`);
         } else {
-          addPass(result, `'${iPath}.id' (${item.id}) is valid`);
+          addPass(result, `'${iPath}.id' (${itemId}) is valid`);
         }
         if (item?.quantity?.selected?.count !== undefined) {
           if (typeof item.quantity.selected.count !== "number" || item.quantity.selected.count < 0) {
@@ -105,7 +107,7 @@ export default async function select(
                 tag,
                 `${fPath}.tags[${tIdx}]`,
                 mode === "AIRLINE"
-                  ? { requireSelected: true }
+                  ? { requireSelected: true, mode }
                   : { requireSelected: true, requireItemId: true },
                 result
               );

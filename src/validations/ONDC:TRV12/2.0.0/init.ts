@@ -1,6 +1,7 @@
 import { Payload, TestResult } from "../../../types/payload";
 import { saveFromElement } from "../../../utils/specLoader";
 import {
+  airlineSettlementCodes,
   addFail,
   addPass,
   calculateSettlementAmountMobility,
@@ -128,16 +129,18 @@ export default async function init(
           pay.tags,
           pPath,
           result,
-          [
-            "SETTLEMENT_WINDOW",
-            "SETTLEMENT_BASIS",
-            "SETTLEMENT_TYPE",
-            "MANDATORY_ARBITRATION",
-            "COURT_JURISDICTION",
-            "DELAY_INTEREST",
-            "STATIC_TERMS",
-            "SETTLEMENT_AMOUNT",
-          ],
+          mode === "AIRLINE"
+            ? airlineSettlementCodes(pay.tags, ["STATIC_TERMS", "SETTLEMENT_AMOUNT"])
+            : [
+              "SETTLEMENT_WINDOW",
+              "SETTLEMENT_BASIS",
+              "SETTLEMENT_TYPE",
+              "MANDATORY_ARBITRATION",
+              "COURT_JURISDICTION",
+              "DELAY_INTEREST",
+              "STATIC_TERMS",
+              "SETTLEMENT_AMOUNT",
+              ],
           expectedSettlement
         );
       });

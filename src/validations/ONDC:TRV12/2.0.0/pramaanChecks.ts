@@ -327,8 +327,8 @@ export function validateBuyerFinderFeesTag(
     ? tag.list.find((l: any) => l?.descriptor?.code === "BUYER_FINDER_FEES_TYPE")
     : undefined;
   let bffType = bffTypeItem?.value;
-  // Intercity specs identify the fee by its value code alone on order payments.
-  if (!bffTypeItem && mode === "INTERCITY" && Array.isArray(tag.list)) {
+  // Both specs may identify the fee by its value code alone, without BUYER_FINDER_FEES_TYPE.
+  if (!bffTypeItem && mode && Array.isArray(tag.list)) {
     const codes = tag.list.map((l: any) => l?.descriptor?.code);
     if (codes.includes("BUYER_FINDER_FEES_PERCENTAGE")) {
       validateTagListCodes(tag, ["BUYER_FINDER_FEES_PERCENTAGE"], `${pathPrefix}.tags[${tagIdx}]`, result);
@@ -351,6 +351,30 @@ export function validateBuyerFinderFeesTag(
   }
 
   return tag;
+}
+
+export const SETTLEMENT_CODES = [
+  "SETTLEMENT_WINDOW",
+  "SETTLEMENT_BASIS",
+  "SETTLEMENT_TYPE",
+  "MANDATORY_ARBITRATION",
+  "COURT_JURISDICTION",
+  "DELAY_INTEREST",
+  "STATIC_TERMS",
+  "SETTLEMENT_AMOUNT",
+];
+
+/**
+ * The airline contract sends a different subset of settlement codes on each call, so require only
+ * the codes in `always` and check the values of whatever else is sent.
+ */
+export function airlineSettlementCodes(tags: any[] | undefined, always: string[]): string[] {
+  const sent: string[] = (Array.isArray(tags) ? tags : [])
+    .find((t: any) => t?.descriptor?.code === "SETTLEMENT_TERMS")
+    ?.list?.map((l: any) => l?.descriptor?.code)
+    .filter((c: any) => SETTLEMENT_CODES.includes(c)) || [];
+  const codes = Array.from(new Set([...always, ...sent]));
+  return codes.length ? codes : ["STATIC_TERMS"];
 }
 
 /**
@@ -570,7 +594,8 @@ export function validateOrderQuote(
   }
   addPass(result, "'message.order.quote.breakup' is a non-empty array");
 
-  const titles = options?.mode === "INTERCITY" ? [...allowedTitles, "SELLER_FEES"] : allowedTitles;
+  const extraTitle = { INTERCITY: "SELLER_FEES", AIRLINE: "OTHER_CHARGES" };
+  const titles = options?.mode ? [...allowedTitles, extraTitle[options.mode]] : allowedTitles;
 
   let breakupSum = 0;
   quote.breakup.forEach((b: any, bIdx: number) => {
@@ -589,7 +614,11 @@ export function validateOrderQuote(
       addPass(result, `'${bPath}.title' is '${b.title}'`);
     }
 
-    if (!b.price || !isNonEmptyString(b.price.value) || Number.isNaN(Number(b.price.value))) {
+    // The airline contract lists OTHER_CHARGES components in item.tags, without a line price.
+    const isUnpricedCharges = options?.mode === "AIRLINE" && b.title === "OTHER_CHARGES" && !b.price;
+    if (isUnpricedCharges) {
+      addPass(result, `'${bPath}' (OTHER_CHARGES) is described in item.tags`);
+    } else if (!b.price || !isNonEmptyString(b.price.value) || Number.isNaN(Number(b.price.value))) {
       addFail(result, `'${bPath}.price.value' should be a numeric string`);
     } else {
       const val = parseFloat(b.price.value);
@@ -607,7 +636,12 @@ export function validateOrderQuote(
         const taxTag = b.item.tags[taxTagIdx];
         const expectedTaxCodes = options.mode === "AIRLINE" ? ["cgst", "sgst"] : ["CGST", "SGST"];
         if (Array.isArray(taxTag.list) && taxTag.list.length > 0) {
-          const presentCodes = taxTag.list.map((li: any) => String(li?.descriptor?.code || "").toLowerCase());
+          // The airline contract identifies tax components by descriptor.name instead of code.
+          const presentCodes = taxTag.list.map((li: any) =>
+            String(
+              li?.descriptor?.code || (options.mode === "AIRLINE" ? li?.descriptor?.name : "") || ""
+            ).toLowerCase()
+          );
           const hasAnyExpected = expectedTaxCodes.some((c) => presentCodes.includes(c.toLowerCase()));
           if (hasAnyExpected) {
             addPass(result, `'${bPath}.item.tags[${taxTagIdx}]' contains valid TAX components`);
@@ -752,10 +786,20 @@ export function validateOrderDocuments(documents: any, result: TestResult): void
 export function validateSeatGridTag(
   tag: any,
   pathPrefix: string,
-  options: { requireSelected?: boolean; requireSeatPrice?: boolean; requireItemId?: boolean },
+  options: {
+    requireSelected?: boolean;
+    requireSeatPrice?: boolean;
+    requireItemId?: boolean;
+    mode?: Trv12Mode;
+  },
   result: TestResult
 ): void {
-  const required = ["NUMBER"];
+  // The airline contract names the seat number SEAT_NUMBER on some calls and NUMBER on others.
+  const usesSeatNumber =
+    options.mode === "AIRLINE" &&
+    Array.isArray(tag?.list) &&
+    tag.list.some((l: any) => l?.descriptor?.code === "SEAT_NUMBER");
+  const required = [usesSeatNumber ? "SEAT_NUMBER" : "NUMBER"];
   if (options.requireSelected) required.push("SELECTED");
   if (options.requireSeatPrice) required.push("SEAT_PRICE");
   if (options.requireItemId) required.push("ITEM_ID");

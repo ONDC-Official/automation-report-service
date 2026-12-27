@@ -1,10 +1,12 @@
 import { Payload, TestResult } from "../../../types/payload";
 import { saveFromElement } from "../../../utils/specLoader";
 import {
+  SETTLEMENT_CODES,
   addFail,
   addPass,
   isNonEmptyString,
   resolveTrv12Mode,
+  airlineSettlementCodes,
   validateBuyerFinderFeesTag,
   validateFulfillmentStops,
   validatePramaanContext,
@@ -13,17 +15,6 @@ import {
   validateTagListCodes,
 } from "./pramaanChecks";
 import { saveTrv12State } from "./trv12State";
-
-const SETTLEMENT_CODES = [
-  "SETTLEMENT_WINDOW",
-  "SETTLEMENT_BASIS",
-  "SETTLEMENT_TYPE",
-  "MANDATORY_ARBITRATION",
-  "COURT_JURISDICTION",
-  "DELAY_INTEREST",
-  "STATIC_TERMS",
-  "SETTLEMENT_AMOUNT",
-];
 
 export default async function OnSearch(
   element: Payload,
@@ -140,7 +131,14 @@ export default async function OnSearch(
 
       // Fulfillments
       const fulfillments: any[] = Array.isArray(provider.fulfillments) ? provider.fulfillments : [];
-      if (fulfillments.length === 0) {
+      // The first airline catalog only lists offerings: no fulfillments or prices until a later on_search.
+      const isAirlineDiscovery =
+        mode === "AIRLINE" &&
+        fulfillments.length === 0 &&
+        !(provider.items || []).some((i: any) => i?.fulfillment_ids?.length);
+      if (isAirlineDiscovery) {
+        addPass(result, `'${pPath}' is a discovery catalog without fulfillments`);
+      } else if (fulfillments.length === 0) {
         addFail(result, `'${pPath}.fulfillments' should be a non-empty array`);
       } else {
         addPass(result, `'${pPath}.fulfillments' is a non-empty array`);
@@ -218,7 +216,9 @@ export default async function OnSearch(
             }
           }
 
-          if (!item?.price || typeof item.price !== "object") {
+          if (isAirlineDiscovery && item?.price === undefined) {
+            // priced once fulfillments are known
+          } else if (!item?.price || typeof item.price !== "object") {
             addFail(result, `'${iPath}.price' should be an object`);
           } else {
             // Intercity seat listings quote a minimum/maximum range with no currency.
@@ -273,7 +273,7 @@ export default async function OnSearch(
             }
             const hasSettlement = pay.tags.some((t: any) => t?.descriptor?.code === "SETTLEMENT_TERMS");
             if (hasSettlement) {
-              let requiredCodes = ["DELAY_INTEREST", "STATIC_TERMS"];
+              let requiredCodes = airlineSettlementCodes(pay.tags, ["STATIC_TERMS"]);
               if (mode === "INTERCITY") {
                 // Intercity accepts any of the settlement codes; check the ones that are sent.
                 const sent = pay.tags

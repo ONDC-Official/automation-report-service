@@ -2,6 +2,7 @@ import { Payload, TestResult } from "../../../types/payload";
 import { saveFromElement } from "../../../utils/specLoader";
 import {
   addFail,
+  airlineSettlementCodes,
   addPass,
   isNonEmptyString,
   resolveTrv12Mode,
@@ -154,7 +155,8 @@ export default async function search(
         payment.tags,
         "message.intent.payment",
         result,
-        false
+        false,
+        mode
       );
       if (bffTag) {
         await saveTrv12State(sessionID, context?.transaction_id, "bff_tag", { tag: bffTag });
@@ -164,10 +166,12 @@ export default async function search(
           Array.isArray(payment.tags) &&
           payment.tags.some((t: any) => t?.descriptor?.code === "SETTLEMENT_TERMS");
         if (hasSettlement) {
-          validateSettlementTermsTag(payment.tags, "message.intent.payment", result, [
-            "DELAY_INTEREST",
-            "STATIC_TERMS",
-          ]);
+          validateSettlementTermsTag(
+            payment.tags,
+            "message.intent.payment",
+            result,
+            airlineSettlementCodes(payment.tags, ["STATIC_TERMS"])
+          );
         }
       }
     }
