@@ -1,6 +1,7 @@
 import { Payload, TestResult } from "../../../types/payload";
 import { saveFromElement } from "../../../utils/specLoader";
 import {
+  airlineSettlementCodes,
   addFail,
   addPass,
   isNonEmptyString,
@@ -105,16 +106,18 @@ export default async function OnStatus(
         const pPath = `message.order.payments[${pIdx}]`;
         if (pay.tags) {
           validateBuyerFinderFeesTag(pay.tags, pPath, result, true, mode);
-          validateSettlementTermsTag(pay.tags, pPath, result, [
-            "SETTLEMENT_WINDOW",
-            "SETTLEMENT_BASIS",
-            "SETTLEMENT_TYPE",
-            "MANDATORY_ARBITRATION",
-            "COURT_JURISDICTION",
-            "DELAY_INTEREST",
-            "STATIC_TERMS",
-            "SETTLEMENT_AMOUNT",
-          ]);
+          validateSettlementTermsTag(pay.tags, pPath, result, mode === "AIRLINE"
+            ? airlineSettlementCodes(pay.tags, ["STATIC_TERMS", "SETTLEMENT_AMOUNT"])
+            : [
+              "SETTLEMENT_WINDOW",
+              "SETTLEMENT_BASIS",
+              "SETTLEMENT_TYPE",
+              "MANDATORY_ARBITRATION",
+              "COURT_JURISDICTION",
+              "DELAY_INTEREST",
+              "STATIC_TERMS",
+              "SETTLEMENT_AMOUNT",
+              ]);
         }
       });
     }

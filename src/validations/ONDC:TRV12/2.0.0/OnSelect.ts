@@ -101,7 +101,7 @@ export default async function OnSelect(
             validateSeatGridTag(
               ful.tags[seatGridIdx],
               `${fPath}.tags[${seatGridIdx}]`,
-              { requireSelected: false },
+              { requireSelected: false, mode },
               result
             );
           }
