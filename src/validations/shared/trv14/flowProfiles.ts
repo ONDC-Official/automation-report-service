@@ -118,9 +118,9 @@ export const TRV14_FLOW_PROFILES: Record<string, Trv14FlowProfile> = {
       "on_search_incremental_pull_1",
       "on_search_incremental_pull_2",
       "on_search_incremental_pull_3",
-      "on_search_incremental_pull_3",
+      "on_search_incremental_pull_4",
     ],
-    unsolicited: ["on_search_incremental_pull_2", "on_search_incremental_pull_3", "on_search_incremental_pull_3"],
+    unsolicited: ["on_search_incremental_pull_2", "on_search_incremental_pull_3", "on_search_incremental_pull_4"],
   },
   "purchase_journey_order_level_forms_culture_heritage": {
     search: "NONE",
@@ -450,6 +450,137 @@ export const TRV14_FLOW_PROFILES: Record<string, Trv14FlowProfile> = {
     unsolicited: [],
   },
 };
+
+// Flows that share another flow's journey and differ only in their steps.
+function addVariant(flowId: string, baseFlowId: string, sequence: string[], unsolicited: string[]): void {
+  TRV14_FLOW_PROFILES[flowId] = { ...TRV14_FLOW_PROFILES[baseFlowId], sequence, unsolicited };
+}
+
+addVariant(
+  "purchase_journey_without_form_with_IGM_(v-2.0.0)_Seller_Raised",
+  "purchase_journey_without_form_with_IGM(v-2.0.0)",
+  [
+    "select",
+    "on_select_without_form",
+    "init",
+    "on_init",
+    "confirm",
+    "on_confirm",
+    "status",
+    "on_status",
+    "issue_open_seller",
+    "on_issue_processing",
+    "on_issue_need_more_info",
+    "issue_info_provided",
+    "on_issue_provided",
+    "on_issue_resolution",
+    "issue_resolution_accept",
+    "on_issue_resolved",
+    "issue_close",
+  ],
+  ["on_issue_need_more_info", "on_issue_resolution"]
+);
+
+addVariant(
+  "purchase_journey_without_form_with_IGM_No_Action_(v-2.0.0)_Seller_Raised",
+  "purchase_journey_without_form_with_IGM_No_Action(v-2.0.0)",
+  [
+    "select",
+    "on_select_without_form",
+    "init",
+    "on_init",
+    "confirm",
+    "on_confirm",
+    "status",
+    "on_status",
+    "issue_open_seller_2",
+    "on_issue_processing",
+    "on_issue_resolution_igm_3",
+    "issue_resolution_accept_igm_3",
+    "on_issue_resolved_igm_3",
+    "issue_close_igm_3",
+  ],
+  ["on_issue_resolution_igm_3"]
+);
+
+addVariant(
+  "purchase_journey_without_form_with_IGM_Rejection_(v-2.0.0)_Seller_Raised",
+  "purchase_journey_without_form_with_IGM_Rejection(v-2.0.0)",
+  [
+    "select",
+    "on_select_without_form",
+    "init",
+    "on_init",
+    "confirm",
+    "on_confirm",
+    "status",
+    "on_status",
+    "issue_open_seller",
+    "on_issue_processing",
+    "on_issue_resolution",
+    "issue_resolution_reject",
+    "on_issue_processing_1",
+    "on_issue_resolution_1",
+    "issue_escalate",
+    "on_issue_processing_2",
+    "on_issue_resolution_2",
+    "issue_resolution_accept",
+    "on_issue_resolved",
+    "issue_close",
+  ],
+  ["on_issue_resolution", "on_issue_resolution_1", "on_issue_resolution_2"]
+);
+
+addVariant(
+  "purchase_journey_without_form_with_IGM_(v-2.0.0)_Error_Codes",
+  "purchase_journey_without_form_with_IGM(v-2.0.0)",
+  [
+    "select",
+    "on_select_without_form",
+    "init",
+    "on_init",
+    "confirm",
+    "on_confirm",
+    "status",
+    "on_status",
+    "issue_open_error_code",
+    "on_issue_error_code",
+  ],
+  []
+);
+
+addVariant(
+  "Unreserved Entry Pass - Rating(Success)",
+  "purchase_journey_without_form",
+  [
+    "select",
+    "on_select_without_form",
+    "init",
+    "on_init",
+    "confirm",
+    "on_confirm",
+    "on_status",
+    "rating",
+  ],
+  ["on_status"]
+);
+
+addVariant(
+  "Unreserved Entry Pass - Rating(Error Flow)",
+  "purchase_journey_without_form",
+  [
+    "select",
+    "on_select_without_form",
+    "init",
+    "on_init",
+    "confirm",
+    "on_confirm",
+    "on_status",
+    "rating",
+    "on_rating",
+  ],
+  ["on_status"]
+);
 
 export function getTrv14FlowProfile(flowId: string): Trv14FlowProfile | undefined {
   return TRV14_FLOW_PROFILES[flowId];

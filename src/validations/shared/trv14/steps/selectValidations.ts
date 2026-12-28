@@ -193,7 +193,8 @@ export async function validateTrv14OnSelect(
       }
     }
     const addOns: any[] = item?.add_ons ?? [];
-    if (addOns.length > 0) {
+    // The quote carries an ADD_ONS line only for add-ons with a selected quantity.
+    if (addOns.some((a) => num(a?.quantity?.selected?.count) > 0)) {
       const expected = addOns.reduce((s, a) => s + num(a?.price?.value) * num(a?.quantity?.selected?.count), 0);
       const addOnLine = breakup.find((b) => b?.title === "ADD_ONS" && b?.item?.id === item.id);
       if (!addOnLine) {

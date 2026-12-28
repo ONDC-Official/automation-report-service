@@ -54,13 +54,16 @@ export async function checkTrv14Continuity(
   }
 
   if (!action.startsWith("on_")) {
+    // Saved ids outlive a report run, so remember which request used each one:
+    // generating the report again must not count a request as its own duplicate.
     const seen = await fetchFlowData(sessionID, flowId, txnId, REQUEST_IDS_KEY);
-    const ids: string[] = seen?.ids ?? [];
-    if (ids.includes(context.message_id)) {
+    const requests: Record<string, string> = seen?.requests ?? {};
+    const request = `${actionId}|${context.timestamp}`;
+    if (requests[context.message_id] && requests[context.message_id] !== request) {
       testResults.failed.push(`${action} (${actionId}): message_id '${context.message_id}' was already used by an earlier request in this flow`);
     } else {
       testResults.passed.push(`${action} (${actionId}): new request carries a new message_id`);
-      await saveFlowData(sessionID, flowId, txnId, REQUEST_IDS_KEY, { ids: [...ids, context.message_id] });
+      await saveFlowData(sessionID, flowId, txnId, REQUEST_IDS_KEY, { requests: { ...requests, [context.message_id]: request } });
     }
     await saveFlowData(sessionID, flowId, txnId, lastRequestKey(action), {
       message_id: context.message_id,
