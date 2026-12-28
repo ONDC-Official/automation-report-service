@@ -1451,6 +1451,172 @@ domains:
 
   ONDC:TRV10:
     versions:
+      "2.0.1":
+        flows:
+          Driver_not_found_on_onconfirm:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+          Driver_not_found_post_onconfirm:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_cancel
+          OnDemand_Assign_driver_on_onconfirm:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_status
+            - track
+            - on_track
+            - on_status
+            - on_status
+            - on_update
+            - status
+            - on_status
+          OnDemand_Assign_driver_on_onconfirm_with_IGM(1.0.0):
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_status
+            - track
+            - on_track
+            - on_status
+            - on_status
+            - on_update
+            - status
+            - on_status
+            - issue
+            - on_issue
+            - on_issue_status
+            - issue
+          OnDemand_Assign_driver_post_onconfirm:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_update
+            - track
+            - on_track
+            - on_status
+            - on_status
+            - on_status
+            - status
+            - on_status
+          OnDemand_Assign_driver_post_onconfirmSelfPickup:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_update
+            - on_status
+            - track
+            - on_track
+            - on_update
+            - status
+            - on_status
+          OnDemand_Female_driver_flow:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_status
+            - track
+            - on_track
+            - on_status
+            - on_status
+            - on_update
+            - status
+            - on_status
+          OnDemand_Ride_cancellation_by_driver:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_cancel
+          OnDemand_Ride_cancellation_by_rider:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_status
+            - on_status
+            - cancel
+            - on_cancel
+            - cancel
+            - on_cancel
+          OnDemand_journey_updation_flow:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - on_status
+            - track
+            - on_track
+            - on_status
+            - on_status
+            - on_update
+            - on_status
+          Technical_cancellation_flow:
+            - search
+            - on_search
+            - select
+            - on_select
+            - init
+            - on_init
+            - confirm
+            - on_confirm
+            - status
+            - on_status
+            - cancel
+            - on_cancel
+            - cancel
+            - on_cancel
+        validationModules: "../validations/ONDC:TRV10/validator#validate"
       "2.1.0":
         flows:
           OnDemand_Assign_driver_on_onconfirm:
