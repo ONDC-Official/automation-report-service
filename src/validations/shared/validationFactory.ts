@@ -6195,6 +6195,11 @@ const FIS14_UPDATE_TARGETS = [
 
 const INSURANCE_UPDATE_TARGETS = FIS14_UPDATE_TARGETS;
 
+// TRV10 also allows order.payments (BAP collecting flows in the 2.1.0 contract)
+const TRV10_VERSION_UPDATE_TARGETS: Record<string, string[]> = {
+  "2.1.0": [...TRV10_UPDATE_TARGETS, "order.payments"],
+};
+
 const FIS_PAYMENT_UPDATE_DOMAINS = ["ONDC:FIS14",  "ONDC:FIS13"];
 
 export function validateUpdateRequestTRV10(
@@ -6264,7 +6269,9 @@ export function createUpdateValidator(...config: string[]) {
       action_id,
       FIS_PAYMENT_UPDATE_DOMAINS.includes(context?.domain)
         ? INSURANCE_UPDATE_TARGETS
-        : TRV10_UPDATE_TARGETS
+        : (context?.domain === "ONDC:TRV10" &&
+            TRV10_VERSION_UPDATE_TARGETS[context?.version]) ||
+            TRV10_UPDATE_TARGETS
     );
 
     for (const validation of config) {
