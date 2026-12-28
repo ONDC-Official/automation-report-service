@@ -38,10 +38,10 @@ const load = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"
 const byId = (p: any[], id: string) => p.find((x) => x.action_id === id).jsonRequest;
 
 /** Validate a fixture flow step by step (as the report does) and return its L2 failures. */
-async function runFlow(flowId: string, file: string, mutate: (p: any[]) => void): Promise<string[]> {
+async function runFlow(flowId: string, file: string, mutate: (p: any[]) => void,
+  sessionID = `trv14-test-${Math.random().toString(36).slice(2)}`): Promise<string[]> {
   const payloads: Payload[] = load(file);
   mutate(payloads);
-  const sessionID = `trv14-test-${Math.random().toString(36).slice(2)}`;
   const failed: string[] = [];
   for (const element of payloads) {
     const result: TestResult = await validate(element, sessionID, flowId, element.action_id as string);
@@ -84,6 +84,21 @@ describe("TRV14 2.0.0 report validations", () => {
       const failed = await runFlow(flow.flowId, flow.file, () => {});
       expect({ flow: flow.flowId, failed }).toEqual({ flow: flow.flowId, failed: [] });
     }
+  });
+
+  test("generating the report again does not reject a request as its own duplicate", async () => {
+    for (const flow of load("manifest.json").flows) {
+      await runFlow(flow.flowId, flow.file, () => {}, flow.flowId);
+      const failed = await runFlow(flow.flowId, flow.file, () => {}, flow.flowId);
+      expect({ flow: flow.flowId, failed }).toEqual({ flow: flow.flowId, failed: [] });
+    }
+  });
+
+  test("a message_id reused by another request still fails after a repeat run", async () => {
+    const reuse = (p: any[]) => { byId(p, "init").context.message_id = byId(p, "select").context.message_id; };
+    const run = () => runFlow("purchase_journey_without_form", "purchase_journey_without_form.json", reuse, "reuse");
+    await run();
+    expect((await run()).some((f) => f.includes("was already used"))).toBe(true);
   });
 
   test("Phase 3: common checks, flow sequence and state table", async () => {
