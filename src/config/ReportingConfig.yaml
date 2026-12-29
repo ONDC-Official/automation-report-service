@@ -2037,6 +2037,108 @@ domains:
           - lamf_credit_line_with_mfc_single_redirection
           - lamf_credit_line_with_mfc_single_redirection_with_igm_1.0.0
         validationModules: "../validations/ONDC:FIS12:SL/validator#validate"
+  ONDC:FIS12:PF:
+    versions:
+      "2.3.0":
+        # Flow ids, tags and step order from automation-specifications draft-FIS12-PF-2.3.0.
+        flows:
+          master_search:
+            - search
+            - on_search
+
+          solar_purchase_finance_single_redirection:
+            - search
+            - on_search
+            - search
+            - on_search
+            - select
+            - on_select
+            - on_status
+            - on_status
+            - on_status
+            - on_status
+            - DYNAMIC_FORM
+            - select
+            - on_select
+            - on_confirm
+            - update
+            - on_update
+            - on_update
+
+          solar_purchase_finance_foreclosure:
+            - search
+            - on_search
+            - search
+            - on_search
+            - select
+            - on_select
+            - on_status
+            - on_status
+            - on_status
+            - on_status
+            - DYNAMIC_FORM
+            - select
+            - on_select
+            - on_confirm
+            - update
+            - on_update
+            - on_update
+            - update
+            - on_update
+            - DYNAMIC_FORM
+            - on_update
+
+          solar_purchase_finance_pre_part_payment:
+            - search
+            - on_search
+            - search
+            - on_search
+            - select
+            - on_select
+            - on_status
+            - on_status
+            - on_status
+            - on_status
+            - DYNAMIC_FORM
+            - select
+            - on_select
+            - on_confirm
+            - update
+            - on_update
+            - on_update
+            - update
+            - on_update
+            - DYNAMIC_FORM
+            - on_update
+
+          solar_purchase_finance_missed_emi_payment:
+            - search
+            - on_search
+            - search
+            - on_search
+            - select
+            - on_select
+            - on_status
+            - on_status
+            - on_status
+            - on_status
+            - DYNAMIC_FORM
+            - select
+            - on_select
+            - on_confirm
+            - update
+            - on_update
+            - on_update
+            - update
+            - on_update
+            - DYNAMIC_FORM
+            - on_update
+
+        optional_flows:
+          - solar_purchase_finance_foreclosure
+          - solar_purchase_finance_pre_part_payment
+          - solar_purchase_finance_missed_emi_payment
+        validationModules: "../validations/ONDC:FIS12:PF/validator#validate"
   ONDC:FIS12:BL:
     versions:
       "2.3.0":

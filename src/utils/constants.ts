@@ -230,6 +230,7 @@ export const ENABLED_DOMAINS: String[] = [
   "ONDC:FIS12:2.3.0",
   "ONDC:FIS12:SL:2.3.0",
   "ONDC:FIS12:BL:2.3.0",
+  "ONDC:FIS12:PF:2.3.0",
   "ONDC:NTS10:1.0.0",
   "ONDC:NTS10:2.1.0",
   "ONDC:FIS13:2.0.1",
