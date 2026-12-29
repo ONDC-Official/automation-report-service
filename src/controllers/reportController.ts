@@ -19,14 +19,15 @@ export async function generateReportController(
     }
     logger.info(`${MESSAGES.report.enteringController} ${sessionId}`);
 
-    // Extract flowIdToPayloadIdsMap and flow_summary from body
-    const { flow_summary, ...flowIdToPayloadIdsMap } = req?.body as Record<string, any>;
+    // Extract flowIdToPayloadIdsMap, flow_summary and the session's GCR cases from body
+    const { flow_summary, gcr, ...flowIdToPayloadIdsMap } = req?.body as Record<string, any>;
     logger.info("flow_summary=>>>", flow_summary);
     const htmlReport = await new ReportService().generate(
       sessionId,
       flowIdToPayloadIdsMap as Record<string, string[]>,
       userId,
-      flow_summary
+      flow_summary,
+      gcr
     );
     apiResponse.successHTML(res, htmlReport);
     logger.info(MESSAGES.report.reportSent, {

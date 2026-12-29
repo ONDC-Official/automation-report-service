@@ -21,6 +21,8 @@ export interface GcrPullEvidence {
   receivedAt?: string;
   subscriberId?: string;
   signatureValid: boolean;
+  /** https://testing: the workbench started the case itself, no request was sent. */
+  simulated?: boolean;
   errors: string[];
   flowId?: string;
   transactionId?: string;
@@ -84,17 +86,4 @@ export interface GcrEvaluation {
   startedAt?: string;
   endedAt?: string;
   cases: GcrCaseResult[];
-}
-
-/** What the report page shows besides the results. */
-export interface GcrReportMeta {
-  reportId: string;
-  subscriberUrl: string;
-  domain: string;
-  version: string;
-  sessionId: string;
-  orgId?: string;
-  userId?: string;
-  buildVersion?: string;
-  verifyUrl?: string;
 }
