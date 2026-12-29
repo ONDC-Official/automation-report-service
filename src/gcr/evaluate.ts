@@ -1,5 +1,3 @@
-import { fetchPayloads, fetchSessionDetails } from "../services/dbService";
-import { ReportService } from "../services/reportService";
 import { evaluateCase, verdictOf } from "./checks";
 import {
   GcrCaseInput,
@@ -11,8 +9,11 @@ import {
   GcrRun,
 } from "./types";
 
+/** GCR cases run in the same session as the domain's flows; their flow IDs tell them apart. */
+export const isGcrFlow = (flowId: string) => flowId.startsWith("GCR_");
+
+/** The session's GCR cases, as the backend sends them with a report request. */
 export interface GcrEvaluateInput {
-  sessionId: string;
   role: GcrRole;
   gcrSubscriberId: string;
   testBuyerId: string;
@@ -96,15 +97,4 @@ export const evaluateRuns = (input: GcrEvaluateInput, runs: Record<string, GcrRu
     endedAt: times[times.length - 1],
     cases,
   };
-};
-
-export const evaluateGcrSession = async (input: GcrEvaluateInput): Promise<GcrEvaluation> => {
-  const session = await fetchSessionDetails(input.sessionId);
-  const flowMap: Record<string, string> = session?.flowMap ?? {};
-  const started = input.cases.map((c) => c.flowId).filter((flowId) => flowMap[flowId]);
-
-  const reports = new ReportService();
-  const states = await reports.fetchCurrentStates(input.sessionId, started, flowMap);
-  const payloads = await fetchPayloads(reports.buildPayloadIdsFromStates(states));
-  return evaluateRuns(input, buildRuns(flowMap, states, payloads));
 };
