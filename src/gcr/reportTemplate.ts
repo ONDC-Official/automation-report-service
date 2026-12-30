@@ -73,9 +73,13 @@ export const gcrReportSection = (role: GcrRole, evaluation: GcrEvaluation): stri
       ${cases.map(caseCard).join("")}`);
 };
 
-/** Shown instead when the cases could not be evaluated: the rest of the report still stands. */
-export const gcrReportError = () =>
+/**
+ * Shown instead when the cases could not be evaluated: the rest of the report still stands.
+ * `unreadCases` are the cases whose payloads could not be read, when that is the reason.
+ */
+export const gcrReportError = (unreadCases: string[] = []) =>
   section(`
       <div class="flow-card">
         <p>The GCR cases could not be evaluated. Generate the report again.</p>
+        ${unreadCases.length ? `<p>The recorded calls of ${esc(unreadCases.join(", "))} could not be read. If this message stays, run ${unreadCases.length === 1 ? "that case" : "those cases"} again.</p>` : ""}
       </div>`);

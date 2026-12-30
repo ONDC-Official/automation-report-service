@@ -106,6 +106,18 @@ describe("GCR cases", () => {
     expect(templateArgs()[3]).toBe("");
   });
 
+  it("does not fail a case whose payloads could not be read", async () => {
+    session({ [G1]: "t2" });
+    mocked(axios.get).mockResolvedValue({
+      data: { sequence: [{ actionId: "on_search", payloads: { payloads: [{ payloadId: "p1" }, { payloadId: "p2" }] } }] },
+    });
+    mocked(fetchPayloads).mockResolvedValue({ [G1]: [{ payloadId: "p1" }] });
+    await new ReportService().generate("s1", { [G1]: [] }, undefined, undefined, gcr);
+    expect(templateArgs()[3]).toContain("could not be evaluated");
+    expect(templateArgs()[3]).toContain("The recorded calls of S01 could not be read");
+    expect(templateArgs()[3]).not.toContain("Not GCR compliant");
+  });
+
   it("still gives the normal report when they cannot be evaluated", async () => {
     session({ F1: "t1", [G1]: "t2" });
     mocked(axios.get).mockImplementation((_url: string, { params }: any) =>
