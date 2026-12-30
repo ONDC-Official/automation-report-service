@@ -21,8 +21,9 @@ import { ValidationAction } from "../types/actions";
 export function loadSaveSpec(domain: string, version: string, action: string): { [k: string]: any } {
   // AGR10 (Agriculture) uses the same retail message shapes, so it shares them too.
   const usesRetailSpecs = domain.startsWith("RET") || domain === "AGR10";
-  // ONDC:FIS12:PF (Solar Purchase Finance) arrives here as "PF" and shares the FIS12 specs.
-  const specDomain = domain === "PF" ? "FIS12" : domain;
+  // The ONDC:FIS12:<type> loan domains arrive here as just the type ("PF" Purchase Finance,
+  // "BL" Business Loan, "SL" Loan Against Securities) and share the FIS12 specs.
+  const specDomain = ["PF", "BL", "SL"].includes(domain) ? "FIS12" : domain;
   const domainSpecific = path.resolve(
     __dirname,
     `../config/save-specs/${specDomain}/${version}/${action}.yaml`
