@@ -65,6 +65,9 @@ export function validateQuote(
   // Breakup titles that describe loan *state* rather than a component of quote.price.value —
   // summing them in produces a false "Quote price does not match breakup total" failure.
   // NET_DISBURSED_AMOUNT is informational on every domain/flow — excluded unconditionally.
+  // So are OVERDRAFT_LIMIT and CURRENT_UTILIZATION on credit line quotes: they give the
+  // sanctioned limit and the amount drawn so far, not charges payable. The exception is a
+  // foreclosure quote (FORECLOSURE_CHARGES line), where the amount drawn is being repaid.
   //
   // OUTSTANDING_PRINCIPAL/OUTSTANDING_INTEREST are NOT consistently informational, though:
   // confirmed against real Workbench mock data that Missed_EMI on_update quotes exclude them
@@ -80,8 +83,13 @@ export function validateQuote(
   // validateBLQuoteFormulas explicitly documents it as part of quote.price.value on missed-EMI
   // quotes, so it's only excluded here for other domains (Personal Loan, Gold Loan, ...).
   const isMissedEMIQuote = quote.breakup.some((b) => b.title === 'LATE_FEE_AMOUNT');
+  const isForeclosureQuote = quote.breakup.some((b) => b.title === 'FORECLOSURE_CHARGES');
   const getBreakupPriceValue = (b: QuoteBreakupItem): string | undefined => {
-    if (b.title === 'NET_DISBURSED_AMOUNT') {
+    if (
+      b.title === 'NET_DISBURSED_AMOUNT' ||
+      b.title === 'OVERDRAFT_LIMIT' ||
+      (b.title === 'CURRENT_UTILIZATION' && !isForeclosureQuote)
+    ) {
       return '0';
     }
     if ((b.title === 'OUTSTANDING_PRINCIPAL' || b.title === 'OUTSTANDING_INTEREST') && isMissedEMIQuote) {
