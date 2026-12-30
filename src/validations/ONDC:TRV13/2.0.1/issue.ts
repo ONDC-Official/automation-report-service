@@ -33,7 +33,9 @@ export default async function issue(
     if (igmVersion === "1.0.0") {
       validateIgm1Issue(message, result);
     } else {
-      validateIgm2Issue(message, result);
+      validateIgm2Issue(message, result, {
+        sellerRaised: /seller[_-]?raised/i.test(String(flowId ?? "")),
+      });
     }
     if (result.passed.length === 0 && result.failed.length === 0) {
       result.passed.push(`IGM ${igmVersion} issue validation executed`);

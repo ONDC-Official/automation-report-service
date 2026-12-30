@@ -30,10 +30,21 @@ export default async function on_issue(
 
   try {
     const igmVersion = resolveIgmVersion(flowId, message);
-    if (igmVersion === "1.0.0") {
+    const error = element?.jsonRequest?.error;
+    const isErrorCodeFlow = /error[_-]?codes/i.test(String(flowId ?? ""));
+    if (isErrorCodeFlow && error && !message) {
+      // The Error Codes flow answers with an error and no message
+      if (error.code && error.message) {
+        result.passed.push(`on_issue: error response ${error.code} present`);
+      } else {
+        result.failed.push("on_issue: error.code and error.message are required");
+      }
+    } else if (igmVersion === "1.0.0") {
       validateIgm1OnIssue(message, result);
     } else {
-      validateIgm2OnIssue(message, result);
+      validateIgm2OnIssue(message, result, {
+        sellerRaised: /seller[_-]?raised/i.test(String(flowId ?? "")),
+      });
     }
     if (result.passed.length === 0 && result.failed.length === 0) {
       result.passed.push(`IGM ${igmVersion} on_issue validation executed`);
