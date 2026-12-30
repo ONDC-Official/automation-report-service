@@ -6,6 +6,7 @@ import { getActionData } from "../../../services/actionDataService";
 import { isValidCancellationReasonId } from "./cancellationReasonCodes";
 import { findPrimaryFulfillment } from "./fulfillmentTypes";
 import { checkProviderCredsConsistency } from "./credsValidation";
+import { expectedQuoteTrailValue } from "./quoteTrail";
 
 // Fulfillment-stage timestamps (pickup/out-for-delivery/delivery) are
 // stamped a few ms after the enclosing context.timestamp while the
@@ -380,6 +381,7 @@ async function checkQuoteTrailReconciliation(
   sessionID: string,
   flowId: string,
   transactionId: string | undefined,
+  order: any,
   cancelOrRtoFulfillments: any[],
   currentQuote: any,
   stageLabel: string,
@@ -426,18 +428,6 @@ async function checkQuoteTrailReconciliation(
   }
 
   const onSelectData = await getActionData(sessionID, flowId, transactionId, "on_select");
-  const selectPriceMap = new Map<string, number>();
-  for (const line of onSelectData?.quote?.breakup || []) {
-    // Same item_id-shared-across-title_types issue fixed in
-    // ret10UpdateCancelTrackValidations.ts's buildOnSelectPriceMap — a
-    // "tax" breakup line also carries the item's @ondc/org/item_id, and
-    // without this filter it overwrote the "item" line's price in this map
-    // (GitHub automation-framework#1610).
-    const itemId = line?.["@ondc/org/item_id"];
-    if (itemId && line?.["@ondc/org/title_type"] === "item") {
-      selectPriceMap.set(itemId, parseFloat(line?.price?.value));
-    }
-  }
   const itemIds = new Set<string>((onSelectData?.items || []).map((it: any) => it?.id).filter(Boolean));
 
   for (const ff of cancelOrRtoFulfillments || []) {
@@ -450,15 +440,13 @@ async function checkQuoteTrailReconciliation(
       const itemId = idEntry.value;
       const actual = Math.abs(parseFloat(valueEntry?.value));
 
-      if (selectPriceMap.size > 0) {
-        const expected = selectPriceMap.get(itemId);
-        if (expected !== undefined && !isNaN(actual) && expected !== actual) {
-          testResults.failed.push(
-            `${stageLabel}: quote_trail price for item ${itemId} (${actual}) mismatches /on_select's quote (${expected})`
-          );
-        } else if (expected !== undefined) {
-          testResults.passed.push(`${stageLabel}: quote_trail price for item ${itemId} matches /on_select's quote`);
-        }
+      const expected = expectedQuoteTrailValue(order, ff?.id, itemId, onSelectData?.quote?.breakup);
+      if (expected !== undefined && !isNaN(actual) && expected !== actual) {
+        testResults.failed.push(
+          `${stageLabel}: quote_trail price for item ${itemId} (${actual}) mismatches /on_select's quote (${expected})`
+        );
+      } else if (expected !== undefined) {
+        testResults.passed.push(`${stageLabel}: quote_trail price for item ${itemId} matches /on_select's quote`);
       }
       if (itemIds.size > 0) {
         if (!itemIds.has(itemId)) {
@@ -661,6 +649,7 @@ async function checkRtoDelivered(
     sessionID,
     flowId,
     transactionId,
+    order,
     trailFulfillments,
     quote,
     "on_status (RTO)",

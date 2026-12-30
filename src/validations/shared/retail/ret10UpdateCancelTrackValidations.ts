@@ -5,6 +5,7 @@ import { getActionData } from "../../../services/actionDataService";
 import { isValidCancellationReasonId } from "./cancellationReasonCodes";
 import { RET10_FULFILLMENT_TYPES, isRecognizedFulfillmentType, findPrimaryFulfillment } from "./fulfillmentTypes";
 import { checkProviderCredsConsistency } from "./credsValidation";
+import { expectedQuoteTrailValue, isReturnRequestCancellation } from "./quoteTrail";
 
 // Reason-code tables ported from log-validation-utility/constants/reasonCode.ts
 // and constants/index.ts (values copied verbatim, source retained as comments).
@@ -23,17 +24,24 @@ const VALID_ORDER_STATES = new Set(["Created", "Accepted", "In-progress", "Compl
 /**
  * quote_trail tag check, ported from log-validation-utility's checkQuoteTrail:
  * validates the `type` enum and, for type=item entries, that the deducted value
- * matches the item's price in the prior /on_select quote.
+ * matches the /on_select price of the units this fulfillment cancels.
  */
 function checkQuoteTrailTags(
   fulfillment: any,
   label: string,
-  onSelectPriceMap: Map<string, number> | undefined,
+  order: any,
+  onSelectBreakup: any[] | undefined,
   onSelectItemIds: Set<string> | undefined,
   testResults: TestResult
 ): void {
   const quoteTrailTags = (fulfillment?.tags || []).filter((t: any) => t?.code === "quote_trail");
   if (quoteTrailTags.length === 0) {
+    if (isReturnRequestCancellation(order, fulfillment?.id)) {
+      testResults.passed.push(
+        `${label}: fulfillment "${fulfillment?.id}" cancels a return request — quote_trail not applicable`
+      );
+      return;
+    }
     testResults.failed.push(`${label}: fulfillment "${fulfillment?.id}" is missing a quote_trail tag`);
     return;
   }
@@ -54,7 +62,7 @@ function checkQuoteTrailTags(
       } else if (onSelectItemIds) {
         testResults.passed.push(`${label}: quote_trail item id "${itemId}" present in /on_select items`);
       }
-      const expectedPrice = onSelectPriceMap?.get(itemId);
+      const expectedPrice = expectedQuoteTrailValue(order, fulfillment?.id, itemId, onSelectBreakup);
       if (expectedPrice !== undefined && value !== undefined) {
         if (Math.abs(Number(value)) !== expectedPrice) {
           testResults.failed.push(
@@ -68,30 +76,10 @@ function checkQuoteTrailTags(
   }
 }
 
-/** Builds {itemId -> price} and the set of item ids from a saved /on_select's quote.breakup. */
-function buildOnSelectPriceMap(priorOnSelect: any): { priceMap: Map<string, number>; itemIds: Set<string> } | undefined {
-  const breakup = priorOnSelect?.quote?.breakup;
-  if (!Array.isArray(breakup)) return undefined;
-  const priceMap = new Map<string, number>();
-  for (const line of breakup) {
-    // Tax/packing/delivery/misc breakup lines also carry the item's
-    // @ondc/org/item_id (to tie that charge to the item), but with their
-    // own component value, not the item's price. Confirmed 2026-12-21
-    // against a real on_select: I1 has an "item" line (price 269) and a
-    // separate "tax" line (price 13.45, item_id I1 too) — without this
-    // filter, the tax line's value overwrote the item price in this map,
-    // so /on_cancel's quote_trail check compared against the tax amount
-    // instead of the item price (GitHub automation-framework#1610).
-    if (
-      line?.["@ondc/org/item_id"] &&
-      line?.price?.value !== undefined &&
-      line?.["@ondc/org/title_type"] === "item"
-    ) {
-      priceMap.set(line["@ondc/org/item_id"], Number(line.price.value));
-    }
-  }
-  const itemIds = new Set<string>((priorOnSelect?.items || []).map((it: any) => it?.id).filter(Boolean));
-  return { priceMap, itemIds };
+/** Item ids of a saved /on_select, or undefined when it has no quote to check against. */
+function onSelectItemIdSet(priorOnSelect: any): Set<string> | undefined {
+  if (!Array.isArray(priorOnSelect?.quote?.breakup)) return undefined;
+  return new Set<string>((priorOnSelect?.items || []).map((it: any) => it?.id).filter(Boolean));
 }
 
 function isYesNo(value: any): boolean {
@@ -399,9 +387,9 @@ export async function validateRet10OnUpdate(
     const cancelFulfillmentForQuoteTrail = (order.fulfillments || []).find((f: any) => f?.type === "Cancel");
     if (cancelFulfillmentForQuoteTrail) {
       const priorOnSelectForQuote = await tryGetActionData(sessionID, flowId, context?.transaction_id, "on_select");
-      const built = buildOnSelectPriceMap(priorOnSelectForQuote);
+      const onSelectItemIds = onSelectItemIdSet(priorOnSelectForQuote);
       tagLayer(testResults, "L3", () => {
-        checkQuoteTrailTags(cancelFulfillmentForQuoteTrail, "on_update", built?.priceMap, built?.itemIds, testResults);
+        checkQuoteTrailTags(cancelFulfillmentForQuoteTrail, "on_update", order, priorOnSelectForQuote?.quote?.breakup, onSelectItemIds, testResults);
       });
     }
 
@@ -671,10 +659,10 @@ export async function validateRet10OnCancel(
     const quoteTrailFulfillmentType = cancelTypeFulfillmentsForQuoteTrail.length > 0 ? "Cancel" : "RTO";
     const quoteTrailFulfillments = (order.fulfillments || []).filter((f: any) => f?.type === quoteTrailFulfillmentType);
     if (quoteTrailFulfillments.length > 0) {
-      const built = buildOnSelectPriceMap(priorOnSelect);
+      const onSelectItemIds = onSelectItemIdSet(priorOnSelect);
       tagLayer(testResults, "L3", () => {
         for (const f of quoteTrailFulfillments) {
-          checkQuoteTrailTags(f, "on_cancel", built?.priceMap, built?.itemIds, testResults);
+          checkQuoteTrailTags(f, "on_cancel", order, priorOnSelect?.quote?.breakup, onSelectItemIds, testResults);
         }
       });
     }
