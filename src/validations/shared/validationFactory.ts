@@ -5324,7 +5324,7 @@ function validateXInputStatusFIS12(
   action_id?: string,
   flowId?: string
 ): void {
-  const items: any = message.order.items;
+  const items: any = message?.order?.items;
   const allowedStatuses = [
     "PENDING",
     "APPROVED",
@@ -5332,6 +5332,20 @@ function validateXInputStatusFIS12(
     "EXPIRED",
     "SUCCESS",
   ];
+
+  if (!Array.isArray(items)) {
+    // A credit line drawdown draws on an existing order (ref_order_ids), so its init
+    // carries no items. Anywhere else, missing items is a real error.
+    const isDrawdown =
+      message?.order?.ref_order_ids?.length > 0 &&
+      message?.order?.payments?.some((p: any) => p?.time?.label === "DRAWDOWN");
+    if (isDrawdown) {
+      testResults.passed.push("Drawdown request refers to an existing order, so items are not required");
+    } else {
+      testResults.failed.push("order.items is missing or not an array");
+    }
+    return;
+  }
 
   items.forEach((item: any) => {
     if (!item.xinput) {
