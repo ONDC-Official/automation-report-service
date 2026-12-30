@@ -28,6 +28,13 @@ function deepEqual(a: any, b: any): boolean {
   return ka.every((k) => deepEqual(a[k], b[k]));
 }
 
+// The order carries only a credential's identity (id, descriptor.code,
+// descriptor.short_desc); /on_search also has display and verification metadata
+// (url, tags) that the contract's /on_confirm example leaves out.
+function credIdentity(cred: any) {
+  return { id: cred?.id, code: cred?.descriptor?.code, short_desc: cred?.descriptor?.short_desc };
+}
+
 export function isSellerCredFlow(flowId: string | undefined): boolean {
   return /seller.?cred/i.test(flowId || "");
 }
@@ -53,7 +60,7 @@ export function checkProviderCredsConsistency(
   const actualCreds = order?.provider?.creds;
   if (!Array.isArray(actualCreds) || actualCreds.length === 0) {
     testResults.failed.push(`${label}: provider.creds is missing — /on_search advertised creds for this provider`);
-  } else if (!deepEqual(expectedCreds, actualCreds)) {
+  } else if (!deepEqual(expectedCreds.map(credIdentity), actualCreds.map(credIdentity))) {
     testResults.failed.push(`${label}: provider.creds mismatches the creds advertised in /on_search`);
   } else {
     testResults.passed.push(`${label}: provider.creds matches /on_search`);
