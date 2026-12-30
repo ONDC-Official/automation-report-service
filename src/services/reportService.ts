@@ -136,7 +136,17 @@ export class ReportService {
       if (started.some((flowId) => !states[flowId])) {
         throw new Error("Could not read the state of every GCR case");
       }
-      const payloads = await fetchPayloads(this.buildPayloadIdsFromStates(states));
+      const payloadIds = this.buildPayloadIdsFromStates(states);
+      const payloads = await fetchPayloads(payloadIds);
+      // fetchPayloads leaves out what it could not read; a case must not fail for that
+      const unread = started.filter((flowId) => {
+        const got = new Set((payloads[flowId] ?? []).map((p) => p.payloadId));
+        return payloadIds[flowId].some((id) => !got.has(id));
+      });
+      if (unread.length > 0) {
+        logger.error("Could not read every payload of the GCR cases", { sessionId, unread });
+        return gcrReportError(gcr.cases.filter((c) => unread.includes(c.flowId)).map((c) => c.caseId));
+      }
       return gcrReportSection(gcr.role, evaluateRuns(gcr, buildRuns(flowMap, states, payloads)));
     } catch (error) {
       logger.error("Error evaluating the GCR cases", { sessionId }, error);
