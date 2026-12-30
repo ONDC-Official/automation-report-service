@@ -60,8 +60,9 @@ function generateApiValidationHtml(
   `;
 }
 
-// Generate the HTML report
-export function generateCustomHTMLReport(data: Report, sessionId: string, flowMap: Record<string, string>): { html: string; flowResults: Record<string, "PASS" | "FAIL"> } {
+// Generate the HTML report. `gcrSection` is the part of the GCR cases
+// (gcr/reportTemplate.ts), which comes last.
+export function generateCustomHTMLReport(data: Report, sessionId: string, flowMap: Record<string, string>, gcrSection = ""): { html: string; flowResults: Record<string, "PASS" | "FAIL"> } {
   const styles = `
     <style>
       body {
@@ -514,7 +515,7 @@ logger.info("flowResultsForPASSFAIL",JSON.stringify(flowResults))
         </div>
       </div>
       
-      ${flowCardsHtml}
+      ${flowCardsHtml}${gcrSection}
       
       ${script}
     </body>

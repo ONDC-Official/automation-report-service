@@ -1,6 +1,6 @@
 import { caseKey, evaluateCase, verdictOf } from "../checks";
 import { evaluateRuns } from "../evaluate";
-import { generateGcrReport } from "../reportTemplate";
+import { gcrReportSection } from "../reportTemplate";
 import { GcrCaseInput, GcrContext, GcrRun } from "../types";
 import recorded from "./recordedRuns.json";
 
@@ -93,6 +93,21 @@ describe("GCR checks catch what the sheet asks for", () => {
     expect(badSignature.failed.join()).toContain("signature is valid");
   });
 
+  it("S3: says the pull was simulated instead of claiming a valid signature", () => {
+    const simulate = (ctx: GcrContext) => Object.assign(ctx.pull!, { simulated: true, signatureValid: false });
+    const result = evaluateWith("S03", () => undefined, simulate);
+    const names = result.checks.map((check) => check.name).join();
+    expect(result.status).toBe("PASS");
+    expect(names).toContain("simulated by the workbench");
+    expect(names).not.toContain("signature is valid");
+    // a simulated pull of an earlier run does not count
+    const earlier = evaluateWith("S03", () => undefined, (ctx) => {
+      simulate(ctx);
+      ctx.pull!.transactionId = "earlier";
+    });
+    expect(earlier.status).toBe("FAIL");
+  });
+
   it("S4: fails when the seller app NACKs the subscription", () => {
     const result = evaluateWith("S04", (run) => {
       run.steps[0].payloads[0].response = { response: { message: { ack: { status: "NACK" } } } };
@@ -177,7 +192,6 @@ describe("GCR checks catch what the sheet asks for", () => {
 describe("verdict and report", () => {
   const sellerCases = Object.keys(RUNS).filter((f) => roleOf(f) === "seller").map(caseOf);
   const input = {
-    sessionId: "s-1",
     role: "seller" as const,
     gcrSubscriberId: GCR_ID,
     testBuyerId: TEST_BUYER,
@@ -202,24 +216,16 @@ describe("verdict and report", () => {
     expect(evaluateRuns(input, RUNS).npSubscriberId).toBe("gcr-stub-seller.localhost");
   });
 
-  it("renders the report with the verdict, the cases and escaped values", () => {
-    const html = generateGcrReport(
-      {
-        reportId: "GCR-RET10-20261209-abc123",
-        subscriberUrl: "https://np.example/<script>",
-        domain: "ONDC:RET10",
-        version: "1.2.5",
-        sessionId: "s-1",
-        orgId: "org-1",
-        userId: "asha",
-      },
-      "seller",
-      evaluateRuns(input, RUNS)
-    );
-    expect(html).toContain("GCR compliant");
-    expect(html).toContain("GCR-RET10-20261209-abc123");
-    expect(html).toContain("9 passed, 0 failed, 0 not run, of 9 cases");
-    expect(html).toContain("&lt;script&gt;");
-    expect(html).not.toContain("<script");
+  it("renders the section with the verdict, every case and escaped values", () => {
+    const { [flowOf("S05")]: _skipped, ...rest } = RUNS;
+    const cases = input.cases.map((c) => ({ ...c, title: "<script>" }));
+    const passed = gcrReportSection("seller", evaluateRuns({ ...input, cases }, RUNS));
+    expect(passed).toContain(">GCR compliant<");
+    expect(passed).toContain("9 passed, 0 failed, 0 not run, of 9 cases for a seller app");
+    expect(passed).toContain("&lt;script&gt;");
+    expect(passed).not.toContain("<script");
+    const partial = gcrReportSection("seller", evaluateRuns(input, rest));
+    expect(partial).toContain("Not GCR compliant");
+    expect(partial).toContain("This case was not run.");
   });
 });

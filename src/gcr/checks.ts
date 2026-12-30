@@ -192,6 +192,11 @@ const CASE_CHECKS: Record<string, (c: Checks) => void> = {
   S03: (c) => {
     const pull = c.ctx.pull;
     const mine = Boolean(pull && pull.transactionId === c.run.transactionId);
+    if (mine && pull!.simulated) {
+      c.add("Pull request: simulated by the workbench in testing mode, so the request and its signature were not tested", true);
+      sellerFullCatalogue(c);
+      return;
+    }
     c.add(
       "The seller app started the case with an on-demand pull request",
       mine,
@@ -199,7 +204,7 @@ const CASE_CHECKS: Record<string, (c: Checks) => void> = {
     );
     c.add("Pull request: signature is valid", mine && pull!.signatureValid, "signature not verified");
     c.add(
-      "Pull request: body has city[] and domain",
+      "Pull request: body has the session's domain and a valid city, if any",
       mine && pull!.errors.length === 0,
       pull?.errors.join("; ")
     );

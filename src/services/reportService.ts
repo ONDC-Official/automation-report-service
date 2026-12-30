@@ -10,13 +10,16 @@ import { generateTestsFromPayloads, resolveUsecaseKey } from "../utils/payloadUt
 import { isFdDomain } from "../fd/constants";
 import { generateFdReport } from "../fd/report";
 import { generateFdHTMLReport } from "../templates/generateFdReport";
+import { buildRuns, evaluateRuns, GcrEvaluateInput, isGcrFlow } from "../gcr/evaluate";
+import { gcrReportError, gcrReportSection } from "../gcr/reportTemplate";
 
 export class ReportService {
   async generate(
     sessionId: string,
-    flowIdToPayloadIdsMap: Record<string, string[]>,
+    allFlows: Record<string, string[]>,
     userId?: string,
-    flow_summary?: Record<string, { total: number; completed: number }>
+    flow_summary?: Record<string, { total: number; completed: number }>,
+    gcr?: GcrEvaluateInput
   ): Promise<any> {
     try {
       // Fetch session details first
@@ -31,8 +34,30 @@ export class ReportService {
         JSON.stringify(sessionDetails)
       ).catch(console.error);
 
-      const requestedFlows = Object.keys(flowIdToPayloadIdsMap);
       const flowMap: Record<string, string> = sessionDetails?.flowMap ?? {};
+
+      // GCR cases have checks of their own. They are kept out of the domain's validators and
+      // out of the stored flow results, which count the domain's flows.
+      const flowIdToPayloadIdsMap = Object.fromEntries(
+        Object.entries(allFlows).filter(([flowId]) => !isGcrFlow(flowId))
+      );
+      const requestedFlows = Object.keys(flowIdToPayloadIdsMap);
+      const gcrSection = gcr ? await this.generateGcrSection(sessionId, gcr, flowMap) : "";
+      if (gcrSection && requestedFlows.length === 0) {
+        // Only GCR cases were run. This is the session's only report, so it still says what
+        // is left to test of the domain's own flows.
+        const { finalReport, flowErrors } = await validationModule({}, sessionId);
+        const report = {
+          finalReport: {
+            noFlows: "None of the domain's own flows were run in this session, only GCR compliance cases.",
+            ...finalReport,
+          },
+          flowErrors,
+        };
+        const htmlReport = generateCustomHTMLReport(report, sessionId, flowMap, gcrSection);
+        await this.saveReportToDB(sessionId, htmlReport.html, userId, flow_summary, htmlReport.flowResults);
+        return htmlReport;
+      }
 
       const currentStates = await this.fetchCurrentStates(
         sessionId,
@@ -77,7 +102,7 @@ export class ReportService {
         });
         const htmlReport = generateFdHTMLReport(fdReport);
         logger.info("FD flow results", JSON.stringify(htmlReport.flowResults));
-        this.saveReportToDB(sessionId, htmlReport.html, userId, flow_summary, htmlReport.flowResults);
+        await this.saveReportToDB(sessionId, htmlReport.html, userId, flow_summary, htmlReport.flowResults);
         return htmlReport;
       }
 
@@ -99,10 +124,11 @@ export class ReportService {
       const htmlReport = generateCustomHTMLReport(
         await validationModule(flows, sessionId, undefined, unfetchedActionIds),
         sessionId,
-        flowMap
+        flowMap,
+        gcrSection
       );
       logger.info("flow map result", JSON.stringify(htmlReport.flowResults))
-      this.saveReportToDB(sessionId, htmlReport.html, userId, flow_summary, htmlReport.flowResults);
+      await this.saveReportToDB(sessionId, htmlReport.html, userId, flow_summary, htmlReport.flowResults);
       return htmlReport;
     } catch (error) {
       logger.error(
@@ -114,6 +140,39 @@ export class ReportService {
         `Failed to generate report: ${error instanceof Error ? error.message : "Unknown error"
         }`
       );
+    }
+  }
+
+  /** The GCR part of the report, or "" when none of the session's cases was run. */
+  private async generateGcrSection(
+    sessionId: string,
+    gcr: GcrEvaluateInput,
+    flowMap: Record<string, string>
+  ): Promise<string> {
+    const started = gcr.cases.map((c) => c.flowId).filter((flowId) => flowMap[flowId]);
+    if (started.length === 0) return "";
+    try {
+      const states = await this.fetchCurrentStates(sessionId, started, flowMap);
+      // fetchCurrentStates gives null for a state it could not read; a case that was run
+      // must not be reported as "Not run"
+      if (started.some((flowId) => !states[flowId])) {
+        throw new Error("Could not read the state of every GCR case");
+      }
+      const payloadIds = this.buildPayloadIdsFromStates(states);
+      const payloads = await fetchPayloads(payloadIds);
+      // fetchPayloads leaves out what it could not read; a case must not fail for that
+      const unread = started.filter((flowId) => {
+        const got = new Set((payloads[flowId] ?? []).map((p) => p.payloadId));
+        return payloadIds[flowId].some((id) => !got.has(id));
+      });
+      if (unread.length > 0) {
+        logger.error("Could not read every payload of the GCR cases", { sessionId, unread });
+        return gcrReportError(gcr.cases.filter((c) => unread.includes(c.flowId)).map((c) => c.caseId));
+      }
+      return gcrReportSection(gcr.role, evaluateRuns(gcr, buildRuns(flowMap, states, payloads)));
+    } catch (error) {
+      logger.error("Error evaluating the GCR cases", { sessionId }, error);
+      return gcrReportError();
     }
   }
 
@@ -320,13 +379,17 @@ export class ReportService {
     });
   }
 
-  private saveReportToDB(
+  /**
+   * Resolves once the HTML is stored, so the caller can open the stored report straight
+   * away. A failed save is logged and does not fail the generation.
+   */
+  private async saveReportToDB(
     sessionId: string,
     html: string,
     userId?: string,
     flow_summary?: Record<string, { total: number; completed: number }>,
     flowResults?: Record<string, "PASS" | "FAIL">
-  ): void {
+  ): Promise<void> {
     const testId = `PW_${sessionId}`;
     logger.info("Saving report to DB for testId:", { testId });
     const reportUrl = `${process.env.DATA_BASE_URL}/report/${testId}`;
@@ -340,7 +403,7 @@ export class ReportService {
       : undefined;
 
     // 1. Save HTML report
-    axios
+    const htmlSaved = axios
       .post(
         reportUrl,
         {
@@ -370,5 +433,7 @@ export class ReportService {
         .then(() => logger.info(`Analytics saved for sessionId: ${sessionId}`))
         .catch((err) => logger.error(`Failed to save analytics for sessionId: ${sessionId}`, {}, err));
     }
+
+    await htmlSaved;
   }
 }
