@@ -1,6 +1,7 @@
 import { TestResult } from "../../../../types/payload";
 import { VALID_ISSUE_STATUSES, VALID_ISSUE_LEVELS } from "../constants";
 import {
+  Igm2Options,
   validateRefs,
   validateActors,
   validateIssueDescriptor,
@@ -13,7 +14,8 @@ import {
  */
 export function validateIgm2Issue(
   message: any,
-  testResults: TestResult
+  testResults: TestResult,
+  options: Igm2Options = {}
 ): void {
   const issue = message?.issue;
   
@@ -68,10 +70,10 @@ export function validateIgm2Issue(
   }
 
   // Validate Refs (references to order, provider, etc.)
-  validateRefs(issue.refs, testResults);
+  validateRefs(issue.refs, testResults, options);
 
   // Validate Actors
-  validateActors(issue.actors, testResults);
+  validateActors(issue.actors, testResults, options);
 
   // Validate Source ID and Complainant ID
   if (!issue.source_id) {
@@ -98,7 +100,8 @@ export function validateIgm2Issue(
  */
 export function validateIgm2OnIssue(
   message: any,
-  testResults: TestResult
+  testResults: TestResult,
+  options: Igm2Options = {}
 ): void {
   // Validate update_target (specific to on_issue)
   const updateTarget = message?.update_target;
@@ -162,10 +165,10 @@ export function validateIgm2OnIssue(
   }
 
   // Validate Refs
-  validateRefs(issue.refs, testResults);
+  validateRefs(issue.refs, testResults, options);
 
   // Validate Actors
-  validateActors(issue.actors, testResults);
+  validateActors(issue.actors, testResults, options);
 
   // Validate Source ID and Complainant ID
   if (!issue.source_id) testResults.failed.push("issue.source_id is missing");

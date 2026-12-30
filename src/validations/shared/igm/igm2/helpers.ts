@@ -6,18 +6,31 @@ import {
   VALID_RESOLUTION_CODES
 } from "../constants";
 
+export interface Igm2Options {
+  sellerRaised?: boolean;
+}
+
 /**
  * Validates refs array
  */
-export function validateRefs(refs: any[], testResults: TestResult): void {
+export function validateRefs(
+  refs: any[],
+  testResults: TestResult,
+  options: Igm2Options = {}
+): void {
   if (!refs || !Array.isArray(refs) || refs.length === 0) {
     testResults.failed.push("issue.refs is missing or empty");
     return;
   }
 
   // Check for required ORDER ref
+  // A seller raised issue may be about the transaction rather than an order
   const hasOrderRef = refs.some(r => r.ref_type === "ORDER");
-  if (!hasOrderRef) {
+  const hasTransactionRef =
+    options.sellerRaised && refs.some(r => r.ref_type === "TRANSACTION");
+  if (hasTransactionRef) {
+    testResults.passed.push("TRANSACTION reference found in refs");
+  } else if (!hasOrderRef) {
     testResults.failed.push("issue.refs must contain at least one ORDER reference");
   } else {
     testResults.passed.push("ORDER reference found in refs");
@@ -40,7 +53,11 @@ export function validateRefs(refs: any[], testResults: TestResult): void {
 /**
  * Validates actors array
  */
-export function validateActors(actors: any[], testResults: TestResult): void {
+export function validateActors(
+  actors: any[],
+  testResults: TestResult,
+  options: Igm2Options = {}
+): void {
   if (!actors || !Array.isArray(actors) || actors.length === 0) {
     testResults.failed.push("issue.actors is missing or empty");
     return;
@@ -50,7 +67,12 @@ export function validateActors(actors: any[], testResults: TestResult): void {
   const hasConsumer = actors.some(a => a.type === "CONSUMER");
   const hasInterfacingNP = actors.some(a => a.type === "INTERFACING_NP");
 
-  if (!hasConsumer) {
+  // A seller raised issue has the PROVIDER in place of the CONSUMER
+  if (options.sellerRaised) {
+    if (!hasConsumer && !actors.some(a => a.type === "PROVIDER")) {
+      testResults.failed.push("issue.actors must contain a PROVIDER or CONSUMER actor");
+    }
+  } else if (!hasConsumer) {
     testResults.failed.push("issue.actors must contain a CONSUMER actor");
   }
   if (!hasInterfacingNP) {
