@@ -48,6 +48,10 @@ export function createDomainValidator(
           const igmResult = await runIgmAction(igmHandler, element, sessionID, flowId, action_id as string);
           testResults.passed.push(...(igmResult.passed || []));
           testResults.failed.push(...(igmResult.failed || []));
+          // Keep the recorded ACK/NACK, otherwise the report shows "invalid response".
+          testResults.response = igmResult.response?.message
+            ? igmResult.response
+            : (element?.jsonResponse as any)?.response || {};
           return testResults;
         }
 
